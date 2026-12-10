@@ -1,0 +1,60 @@
+# Instalada desde la plantilla de ai-engineering-skills (plan-backlog/assets/estado-del-proceso.yml.template).
+# Qué hace: en cada PR (y en cada push a su rama), si la PR toca el plan de la
+# historia o el backlog, exige que el bloque "Estado actual" del roadmap también
+# cambie, con su fecha. Así el estado del proceso no se queda atrás.
+# Para saltarlo en una PR que no cierra ningún hito: etiqueta `sin-cambio-de-estado`.
+# Ajusta las tres rutas de abajo si el proyecto usa otras.
+name: Estado del proceso
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+env:
+  ROADMAP: docs/ROADMAP.md
+  SENALES: docs/PLAN-ACTUAL.md docs/BACKLOG.md
+
+jobs:
+  estado:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'sin-cambio-de-estado') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Comprobar que el roadmap refleja el hito
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cambios=$(git diff --name-only "$BASE" "$HEAD")
+          tocadas=""
+          for f in $SENALES; do
+            echo "$cambios" | grep -qx "$f" && tocadas="$tocadas $f"
+          done
+          if [ -z "$tocadas" ]; then
+            echo "La PR no toca el plan ni el backlog: no hay hito que reflejar."
+            exit 0
+          fi
+          if ! echo "$cambios" | grep -qx "$ROADMAP"; then
+            echo "::error::La PR cambia$tocadas pero no actualiza el 'Estado actual' de $ROADMAP."
+            echo "Actualiza fase, siguiente paso y fecha en $ROADMAP, o etiqueta la PR 'sin-cambio-de-estado' si no cierra ningún hito."
+            exit 1
+          fi
+          if ! git diff -U0 "$BASE" "$HEAD" -- "$ROADMAP" | grep -q '^+.*Última actualización'; then
+            echo "::error::$ROADMAP cambió, pero no la línea 'Última actualización' del bloque 'Estado actual'."
+            exit 1
+          fi
+          echo "El roadmap refleja el hito."
+
+      - name: Mostrar el estado actual en el resumen
+        if: always()
+        run: |
+          {
+            echo "### Estado actual del proceso"
+            sed -n '/^## Estado actual/,/^## /p' "$ROADMAP" | sed '$d'
+          } >> "$GITHUB_STEP_SUMMARY"
