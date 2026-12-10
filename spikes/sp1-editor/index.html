@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>SP1 editor</title>
+<style>
+  body{font:16px/1.5 system-ui;max-width:760px;margin:1rem auto;padding:0 1rem}
+  #barra{position:sticky;top:0;background:#fff;padding:.5rem 0}#barra button{margin-right:.3rem}
+  blockquote{border-left:4px solid #bbb;margin:1rem 0;padding-left:1rem;color:#444}
+  mark{background:#DAA7D3;color:#222} .ProseMirror{outline:none;min-height:60vh}
+</style>
+<div id="barra">
+  <button data-cmd="toggleBold"><b>N</b> negrita</button>
+  <button data-cmd="toggleItalic"><i>K</i> cursiva</button>
+  <button data-cmd="toggleBulletList">• lista</button>
+  <button data-cmd="toggleBlockquote">&ldquo; cita</button>
+  <button data-cmd="toggleHighlight">resaltar</button>
+  <button id="guardar">Guardar</button> <span id="estado"></span>
+</div>
+<div id="editor"></div>
+<script type="module" src="/src/main.js"></script>

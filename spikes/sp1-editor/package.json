@@ -1,0 +1,23 @@
+{
+  "name": "sp1-editor",
+  "private": true,
+  "type": "module",
+  "description": "Spike SP1: ida y vuelta Markdown con TipTap. Desechable.",
+  "scripts": {
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-highlight": "3.35.2",
+    "@tiptap/markdown": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "jsdom": "31.0.1",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
