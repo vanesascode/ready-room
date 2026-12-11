@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+node scripts/guard-commit.mjs && node scripts/check.mjs || {
+  echo
+  echo "Commit rejected by the pre-commit hook (see above). Fix the cause; do not use --no-verify."
+  exit 1
+}
