@@ -1,0 +1,36 @@
+# It is the safety net for when the hook is not active or is skipped with --no-verify.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: server
+        run: uv sync --frozen
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Check
+        run: npm run check
