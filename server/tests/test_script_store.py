@@ -13,8 +13,7 @@ from server.script_store import (
     derive_pieces,
     read_script,
 )
-
-FIXTURE = Path(__file__).parent / "fixtures" / "guion-ejemplo.md"
+from server.seed_example import EXAMPLE_SCRIPT
 
 
 def make_interview(data_dir: Path, name: str, markdown: str | None) -> None:
@@ -25,7 +24,7 @@ def make_interview(data_dir: Path, name: str, markdown: str | None) -> None:
 
 
 def test_derives_the_pieces_of_the_example_script() -> None:
-    pieces = derive_pieces(FIXTURE.read_text(encoding="utf-8"))
+    pieces = derive_pieces(EXAMPLE_SCRIPT.read_text(encoding="utf-8"))
     assert len(pieces) == 18
     assert pieces[0] == Piece("A1", "Quién soy")
     assert [piece.id for piece in pieces[:4]] == ["A1", "A2", "A3", "B1"]
@@ -59,7 +58,7 @@ def test_heading_inside_a_code_block_is_not_a_piece() -> None:
 
 
 def test_reads_the_script_of_an_interview(tmp_path: Path) -> None:
-    markdown = FIXTURE.read_text(encoding="utf-8")
+    markdown = EXAMPLE_SCRIPT.read_text(encoding="utf-8")
     make_interview(tmp_path, "ejemplo", markdown)
     script = read_script(tmp_path, "ejemplo")
     assert script.markdown == markdown

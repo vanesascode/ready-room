@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from server.app import create_app
 from server.script_store import SCRIPT_FILE
+from server.seed_example import EXAMPLE_SCRIPT
 
-FIXTURE = Path(__file__).parent / "fixtures" / "guion-ejemplo.md"
 SCRIPT_PATH = "/api/entrevistas/ejemplo/guion"
 
 
@@ -14,7 +14,7 @@ def client_with_example(data_dir: Path) -> TestClient:
     folder = data_dir / "ejemplo"
     folder.mkdir()
     (folder / SCRIPT_FILE).write_text(
-        FIXTURE.read_text(encoding="utf-8"), encoding="utf-8"
+        EXAMPLE_SCRIPT.read_text(encoding="utf-8"), encoding="utf-8"
     )
     return TestClient(create_app(data_dir))
 
@@ -23,7 +23,7 @@ def test_returns_the_markdown_and_the_pieces(tmp_path: Path) -> None:
     response = client_with_example(tmp_path).get(SCRIPT_PATH)
     assert response.status_code == 200
     body = response.json()
-    assert body["markdown"] == FIXTURE.read_text(encoding="utf-8")
+    assert body["markdown"] == EXAMPLE_SCRIPT.read_text(encoding="utf-8")
     assert len(body["pieces"]) == 18
     assert body["pieces"][0] == {"id": "A1", "title": "Quién soy"}
 
