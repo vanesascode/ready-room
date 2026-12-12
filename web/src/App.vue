@@ -91,7 +91,7 @@ onMounted(() => {
 <template>
   <div class="top">
     <div class="elbow" />
-    <h1>Bitácora de la capitana</h1>
+    <h1 :title="interviewId">{{ interviewId }}</h1>
     <div class="cap" />
     <div class="bars" aria-hidden="true"><i /><i /><i /></div>
   </div>
@@ -108,10 +108,7 @@ onMounted(() => {
       <p v-if="openMs !== null" data-testid="open-time" class="open-time">
         Última apertura de pieza: {{ openMs }} ms (máximo 300)
       </p>
-      <div class="ship">
-        <div class="rail" aria-hidden="true"><i /><i /></div>
-        <b>USS ENTERPRISE</b><span>NCC-1701-D</span>
-      </div>
+      <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
     <main class="text" @scroll="updateActivePiece">
       <p data-testid="server-status" class="status" role="status">

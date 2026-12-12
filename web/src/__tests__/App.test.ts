@@ -234,6 +234,24 @@ test("clicking a piece makes it active and shows how long opening took", async (
   );
 });
 
+test("the header shows the name of the open interview", async () => {
+  stubServer(HEALTH_OK, twoPieces());
+  expect((await open()).get("h1").text()).toBe("ejemplo");
+  expect((await open("?entrevista=mi-prueba")).get("h1").text()).toBe(
+    "mi-prueba",
+  );
+});
+
+test("the header shows the requested name even if the interview does not exist", async () => {
+  stubServer(HEALTH_OK, {
+    status: 404,
+    body: { detail: "Interview not found" },
+  });
+  const wrapper = await open("?entrevista=nope");
+  expect(wrapper.get("h1").text()).toBe("nope");
+  expect(wrapper.get("h1").attributes("title")).toBe("nope");
+});
+
 test("an unknown interview says so and how to create the example", async () => {
   stubServer(HEALTH_OK, {
     status: 404,
@@ -251,5 +269,5 @@ test("a server error on the script shows an error and keeps the page up", async 
   expect(wrapper.get("[data-testid=script-state]").attributes("role")).toBe(
     "status",
   );
-  expect(wrapper.get("h1").text()).toBe("Bitácora de la capitana");
+  expect(wrapper.get("h1").text()).toBe("ejemplo");
 });

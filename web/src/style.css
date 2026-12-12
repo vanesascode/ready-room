@@ -30,6 +30,8 @@
   --on-primary: #0b0a0f;
   --mark: #5c4a00;
   --err: #f28b8b;
+  --alert-bg: #a31515;
+  --alert-text: #ffffff;
   --pill-w: 140px;
   --head: "Oswald", "Arial Narrow", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -88,7 +90,10 @@ body {
   border-top-left-radius: 12px;
 }
 .top h1 {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 5px 5px 0 10px;
   height: 37px;
   font: 500 25px/37px var(--head);
@@ -237,33 +242,20 @@ body {
   border-radius: 2px;
   background: var(--bg);
 }
-.ship {
-  padding: 8px 0 10px;
-}
-.ship .rail {
+.side .rail {
   display: flex;
   gap: 6px;
-  margin-bottom: 10px;
+  padding: 8px 0 10px;
 }
-.ship .rail i {
+.side .rail i {
   height: 6px;
   border-radius: 3px;
   flex: 1;
   background: var(--orange);
 }
-.ship .rail i:nth-child(2) {
+.side .rail i:nth-child(2) {
   flex: 0.3;
   background: var(--amber);
-}
-.ship b {
-  display: block;
-  font: 500 17px var(--head);
-  color: var(--orange);
-  letter-spacing: 0.02em;
-}
-.ship span {
-  font: 11px var(--mono);
-  color: var(--lilac);
 }
 
 .text {
@@ -283,8 +275,8 @@ body {
 }
 .warning {
   padding: 6px 12px;
-  background: var(--err);
-  color: var(--on-primary);
+  background: var(--alert-bg);
+  color: var(--alert-text);
   font-weight: 500;
   border-radius: 12px 4px 4px 12px;
 }
