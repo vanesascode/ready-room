@@ -23,18 +23,18 @@ def test_creates_the_example_interview_with_its_script(tmp_path: Path) -> None:
 def test_never_overwrites_an_existing_script(tmp_path: Path) -> None:
     folder = tmp_path / EXAMPLE_ID
     folder.mkdir()
-    (folder / SCRIPT_FILE).write_text("## A1 Mío\n", encoding="utf-8")
+    (folder / SCRIPT_FILE).write_text("## 1 Mío\n", encoding="utf-8")
     with pytest.raises(FileExistsError):
         seed_example(tmp_path)
-    assert (folder / SCRIPT_FILE).read_text(encoding="utf-8") == "## A1 Mío\n"
+    assert (folder / SCRIPT_FILE).read_text(encoding="utf-8") == "## 1 Mío\n"
 
 
 def test_does_not_touch_other_interviews(tmp_path: Path) -> None:
     other = tmp_path / "otra"
     other.mkdir()
-    (other / SCRIPT_FILE).write_text("## A1 Mío\n", encoding="utf-8")
+    (other / SCRIPT_FILE).write_text("## 1 Mío\n", encoding="utf-8")
     seed_example(tmp_path)
-    assert (other / SCRIPT_FILE).read_text(encoding="utf-8") == "## A1 Mío\n"
+    assert (other / SCRIPT_FILE).read_text(encoding="utf-8") == "## 1 Mío\n"
 
 
 def test_main_creates_the_script_and_says_where(

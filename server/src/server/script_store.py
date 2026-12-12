@@ -5,7 +5,7 @@ from pathlib import Path
 SCRIPT_FILE = "guion.md"
 UNTITLED = "Sin título"
 
-_PIECE_HEADING = re.compile(r"## ([A-Z][0-9]+)(?:[ \t]+(.*?))?[ \t]*")
+_PIECE_HEADING = re.compile(r"## ([0-9]+)(?:[ \t]+(.*?))?[ \t]*")
 _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _INTERVIEW_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")

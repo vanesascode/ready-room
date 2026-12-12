@@ -27,10 +27,10 @@ function twoPieces(): Reply {
   return {
     status: 200,
     body: {
-      markdown: "## A1 Uno\n\n## A2 Dos\n",
+      markdown: "## 1 Uno\n\n## 2 Dos\n",
       pieces: [
-        { id: "A1", title: "Uno" },
-        { id: "A2", title: "Dos" },
+        { id: "1", title: "Uno" },
+        { id: "2", title: "Dos" },
       ],
     },
   };
@@ -90,8 +90,8 @@ test("loads the example interview by default and shows its outline and text", as
   ]);
   const headings = wrapper.findAll(".script-document h2");
   expect(headings.map((heading) => heading.attributes("id"))).toEqual([
-    "piece-A1",
-    "piece-A2",
+    "piece-1",
+    "piece-2",
   ]);
   expect(wrapper.find("[data-testid=script-state]").exists()).toBe(false);
 });
@@ -111,7 +111,7 @@ test("clicking a piece in the outline scrolls the document to it", async () => {
   const wrapper = await open();
   await wrapper.findAll(".outline a")[1].trigger("click");
   expect(scroll).toHaveBeenCalledTimes(1);
-  expect(scroll.mock.contexts[0]).toBe(wrapper.get("#piece-A2").element);
+  expect(scroll.mock.contexts[0]).toBe(wrapper.get("#piece-2").element);
 });
 
 test("loads the interview named in the address", async () => {
@@ -145,11 +145,11 @@ function repeatedIds(): Reply {
   return {
     status: 200,
     body: {
-      markdown: "## A1 Uno\n\n## B2 Dos\n\n## A1 Otra vez\n",
+      markdown: "## 1 Uno\n\n## 12 Dos\n\n## 1 Otra vez\n",
       pieces: [
-        { id: "A1", title: "Uno" },
-        { id: "B2", title: "Dos" },
-        { id: "A1", title: "Otra vez" },
+        { id: "1", title: "Uno" },
+        { id: "12", title: "Dos" },
+        { id: "1", title: "Otra vez" },
       ],
     },
   };
@@ -160,8 +160,8 @@ test("repeated piece IDs show a warning that names them", async () => {
   const wrapper = await open();
   const warning = wrapper.get("[data-testid=duplicate-ids]");
   expect(warning.attributes("role")).toBe("alert");
-  expect(warning.text()).toContain("A1");
-  expect(warning.text()).not.toContain("B2");
+  expect(warning.text()).toContain("1");
+  expect(warning.text()).not.toContain("12");
 });
 
 test("repeated IDs still show every pill and only one target per ID", async () => {
@@ -172,7 +172,7 @@ test("repeated IDs still show every pill and only one target per ID", async () =
     "Dos",
     "Otra vez",
   ]);
-  expect(wrapper.findAll("#piece-A1")).toHaveLength(1);
+  expect(wrapper.findAll("#piece-1")).toHaveLength(1);
 });
 
 test("unique piece IDs show no warning", async () => {

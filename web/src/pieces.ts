@@ -8,7 +8,7 @@ const PALETTE = [
   "var(--pink)",
 ];
 
-export const PIECE_HEADING = /^([A-Z][0-9]+)(?:[ \t]+|$)/;
+export const PIECE_HEADING = /^([0-9]+)(?:[ \t]+|$)/;
 
 export function pieceColor(index: number): string {
   return PALETTE[index % PALETTE.length];

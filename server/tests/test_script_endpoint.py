@@ -25,7 +25,7 @@ def test_returns_the_markdown_and_the_pieces(tmp_path: Path) -> None:
     body = response.json()
     assert body["markdown"] == EXAMPLE_SCRIPT.read_text(encoding="utf-8")
     assert len(body["pieces"]) == 18
-    assert body["pieces"][0] == {"id": "A1", "title": "Quién soy"}
+    assert body["pieces"][0] == {"id": "1", "title": "Quién soy"}
 
 
 def test_interview_without_script_returns_no_pieces(tmp_path: Path) -> None:
@@ -58,7 +58,7 @@ def test_there_is_no_route_that_writes_the_script(tmp_path: Path, method: str) -
 def test_a_script_that_cannot_be_read_gives_a_clear_error(tmp_path: Path) -> None:
     folder = tmp_path / "ejemplo"
     folder.mkdir()
-    (folder / SCRIPT_FILE).write_bytes(b"## A1 \xe9\n")
+    (folder / SCRIPT_FILE).write_bytes(b"## 1 \xe9\n")
     response = TestClient(create_app(tmp_path)).get(SCRIPT_PATH)
     assert response.status_code == 500
     assert response.json() == {"detail": "Script file is not valid UTF-8"}

@@ -1,0 +1,14 @@
+[
+  { "heading": "7 Título", "id": "7" },
+  { "heading": "7", "id": "7" },
+  { "heading": "12 Dos palabras", "id": "12" },
+  { "heading": "007 Con ceros", "id": "007" },
+  { "heading": "7\tCon tabulador", "id": "7" },
+  { "heading": "7 C#", "id": "7" },
+  { "heading": "A1 Con letra delante", "id": null },
+  { "heading": "a1 En minúscula", "id": null },
+  { "heading": "7x Pegado al texto", "id": null },
+  { "heading": "3.1 Con punto", "id": null },
+  { "heading": "٤ Dígito no ASCII", "id": null },
+  { "heading": "Introducción", "id": null }
+]
