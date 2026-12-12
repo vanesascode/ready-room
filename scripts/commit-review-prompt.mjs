@@ -9,6 +9,16 @@
 // It asks (permissionDecision "ask"); the person decides. The prompts are in Spanish on purpose:
 // they are read by the person, not by the program. Copy this file to the project's scripts/ folder and
 // adjust CODE_PATTERNS (see plan-backlog/references/repo-and-board.md).
+//
+// How it is wired, in .claude/settings.json (PreToolUse, matcher "Bash|PowerShell"):
+//   { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/scripts/commit-review-prompt.mjs"] }
+// Why this form (the "exec form"): Claude Code starts node directly, with no shell in between.
+// The shell form `node "$CLAUDE_PROJECT_DIR/..."` depends on the shell: on Windows hooks run in Git Bash,
+// or in PowerShell when Git Bash is missing, and PowerShell does not expand `$CLAUDE_PROJECT_DIR`
+// (it would need `$env:`), so the path became "/scripts/..." and the hook failed on every shell call.
+// `${CLAUDE_PROJECT_DIR}` is replaced by Claude Code itself before anything runs, so it behaves the same
+// in every shell. In exec form `command` must be a real executable: node.exe is, .cmd and .bat shims are not.
+// The hook reads the tool call as JSON on stdin, never blocks by itself, and does nothing if the input is unusable.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -21,7 +21,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/commit-review-prompt.mjs\""
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/commit-review-prompt.mjs"]
           }
         ]
       }
