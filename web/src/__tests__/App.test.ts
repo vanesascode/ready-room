@@ -3,29 +3,271 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
 
+type Reply = { status: number; body?: unknown } | Error;
+
+function stubServer(health: Reply, script: Reply) {
+  const reply = (value: Reply) =>
+    value instanceof Error
+      ? Promise.reject(value)
+      : Promise.resolve({
+          ok: value.status >= 200 && value.status < 300,
+          status: value.status,
+          json: async () => value.body,
+        });
+  const fetchMock = vi.fn((url: string) =>
+    url.startsWith("/api/health") ? reply(health) : reply(script),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+const HEALTH_OK: Reply = { status: 200, body: { status: "ok" } };
+
+function twoPieces(): Reply {
+  return {
+    status: 200,
+    body: {
+      markdown: "## 1 Uno\n\n## 2 Dos\n",
+      pieces: [
+        { id: "1", title: "Uno" },
+        { id: "2", title: "Dos" },
+      ],
+    },
+  };
+}
+
+const mounted: ReturnType<typeof mount>[] = [];
+
+async function open(search = "") {
+  window.history.replaceState({}, "", `/${search}`);
+  const wrapper = mount(App, { attachTo: document.body });
+  mounted.push(wrapper);
+  await flushPromises();
+  return wrapper;
+}
+
+const scriptText = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.get("[data-testid=script-state]").text();
+
 afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount());
   vi.unstubAllGlobals();
+  window.history.replaceState({}, "", "/");
 });
 
 test("shows connected when the server health is ok", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn()
-      .mockResolvedValue({ ok: true, json: async () => ({ status: "ok" }) }),
-  );
-  const wrapper = mount(App);
-  await flushPromises();
+  stubServer(HEALTH_OK, twoPieces());
+  const wrapper = await open();
   expect(wrapper.get("[data-testid=server-status]").text()).toBe(
     "Servidor conectado",
   );
 });
 
 test("shows an error when the server is unreachable", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
-  const wrapper = mount(App);
-  await flushPromises();
+  stubServer(new Error("network"), new Error("network"));
+  const wrapper = await open();
   expect(wrapper.get("[data-testid=server-status]").text()).toBe(
     "No se puede conectar con el servidor",
   );
+});
+
+test("shows loading while the script has not arrived", () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise(() => undefined)),
+  );
+  const wrapper = mount(App);
+  expect(scriptText(wrapper)).toBe("Cargando guion…");
+});
+
+test("loads the example interview by default and shows its outline and text", async () => {
+  const fetchMock = stubServer(HEALTH_OK, twoPieces());
+  const wrapper = await open();
+  expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/ejemplo/guion");
+  expect(wrapper.findAll(".outline a").map((link) => link.text())).toEqual([
+    "Uno",
+    "Dos",
+  ]);
+  const headings = wrapper.findAll(".script-document h2");
+  expect(headings.map((heading) => heading.attributes("id"))).toEqual([
+    "piece-1",
+    "piece-2",
+  ]);
+  expect(wrapper.find("[data-testid=script-state]").exists()).toBe(false);
+});
+
+test("the document cannot be edited", async () => {
+  stubServer(HEALTH_OK, twoPieces());
+  const wrapper = await open();
+  expect(
+    wrapper.get(".script-document .tiptap").attributes("contenteditable"),
+  ).toBe("false");
+});
+
+test("clicking a piece in the outline scrolls the document to it", async () => {
+  stubServer(HEALTH_OK, twoPieces());
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const wrapper = await open();
+  await wrapper.findAll(".outline a")[1].trigger("click");
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).toBe(wrapper.get("#piece-2").element);
+});
+
+test("loads the interview named in the address", async () => {
+  const fetchMock = stubServer(HEALTH_OK, twoPieces());
+  await open("?entrevista=otra");
+  expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/otra/guion");
+});
+
+test("a script without pieces shows the empty state", async () => {
+  stubServer(HEALTH_OK, {
+    status: 200,
+    body: { markdown: "", pieces: [] },
+  });
+  const wrapper = await open();
+  expect(scriptText(wrapper)).toBe("Aún no hay guion. Empieza a escribir.");
+});
+
+test("a script with text but no pieces still shows its text", async () => {
+  stubServer(HEALTH_OK, {
+    status: 200,
+    body: { markdown: "Solo texto, sin piezas.\n", pieces: [] },
+  });
+  const wrapper = await open();
+  expect(wrapper.find("[data-testid=script-state]").exists()).toBe(false);
+  expect(wrapper.get(".script-document").text()).toContain(
+    "Solo texto, sin piezas.",
+  );
+});
+
+function repeatedIds(): Reply {
+  return {
+    status: 200,
+    body: {
+      markdown: "## 1 Uno\n\n## 12 Dos\n\n## 1 Otra vez\n",
+      pieces: [
+        { id: "1", title: "Uno" },
+        { id: "12", title: "Dos" },
+        { id: "1", title: "Otra vez" },
+      ],
+    },
+  };
+}
+
+test("repeated piece IDs show a warning that names them", async () => {
+  stubServer(HEALTH_OK, repeatedIds());
+  const wrapper = await open();
+  const warning = wrapper.get("[data-testid=duplicate-ids]");
+  expect(warning.attributes("role")).toBe("alert");
+  expect(warning.text()).toContain("1");
+  expect(warning.text()).not.toContain("12");
+});
+
+test("repeated IDs still show every pill and only one target per ID", async () => {
+  stubServer(HEALTH_OK, repeatedIds());
+  const wrapper = await open();
+  expect(wrapper.findAll(".outline a").map((link) => link.text())).toEqual([
+    "Uno",
+    "Dos",
+    "Otra vez",
+  ]);
+  expect(wrapper.findAll("#piece-1")).toHaveLength(1);
+});
+
+test("unique piece IDs show no warning", async () => {
+  stubServer(HEALTH_OK, twoPieces());
+  const wrapper = await open();
+  expect(wrapper.find("[data-testid=duplicate-ids]").exists()).toBe(false);
+});
+
+function threePieces(first = "1"): Reply {
+  const ids = first === "17" ? ["17", "18", "19"] : ["1", "2", "3"];
+  return {
+    status: 200,
+    body: {
+      markdown: ids.map((id) => `## ${id} Pieza ${id}\n\nTexto.\n`).join("\n"),
+      pieces: ids.map((id) => ({ id, title: `Pieza ${id}` })),
+    },
+  };
+}
+
+const activePills = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll(".outline a[aria-current=true]").map((link) => link.text());
+
+test("the first piece is active when the script opens", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  expect(activePills(await open())).toEqual(["Pieza 1"]);
+});
+
+test("a script that starts at 17 opens with 17 active", async () => {
+  stubServer(HEALTH_OK, threePieces("17"));
+  expect(activePills(await open())).toEqual(["Pieza 17"]);
+});
+
+test("scrolling marks as active the last piece that reached the top", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  const wrapper = await open();
+  const tops = { text: 100, "piece-1": -300, "piece-2": 95, "piece-3": 400 };
+  const place = (element: Element, top: number) => {
+    element.getBoundingClientRect = () => ({ top }) as DOMRect;
+  };
+  place(wrapper.get(".text").element, tops.text);
+  place(wrapper.get("#piece-1").element, tops["piece-1"]);
+  place(wrapper.get("#piece-2").element, tops["piece-2"]);
+  place(wrapper.get("#piece-3").element, tops["piece-3"]);
+  await wrapper.get(".text").trigger("scroll");
+  expect(activePills(wrapper)).toEqual(["Pieza 2"]);
+});
+
+test("clicking a piece makes it active and shows how long opening took", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  Element.prototype.scrollIntoView = vi.fn();
+  const wrapper = await open();
+  expect(wrapper.find("[data-testid=open-time]").exists()).toBe(false);
+  await wrapper.findAll(".outline a")[2].trigger("click");
+  expect(activePills(wrapper)).toEqual(["Pieza 3"]);
+  await vi.waitFor(() =>
+    expect(wrapper.get("[data-testid=open-time]").text()).toMatch(
+      /^Última apertura de pieza: \d+ ms \(máximo 300\)$/,
+    ),
+  );
+});
+
+test("the header shows the name of the open interview", async () => {
+  stubServer(HEALTH_OK, twoPieces());
+  expect((await open()).get("h1").text()).toBe("ejemplo");
+  expect((await open("?entrevista=mi-prueba")).get("h1").text()).toBe(
+    "mi-prueba",
+  );
+});
+
+test("the header shows the requested name even if the interview does not exist", async () => {
+  stubServer(HEALTH_OK, {
+    status: 404,
+    body: { detail: "Interview not found" },
+  });
+  const wrapper = await open("?entrevista=nope");
+  expect(wrapper.get("h1").text()).toBe("nope");
+  expect(wrapper.get("h1").attributes("title")).toBe("nope");
+});
+
+test("an unknown interview says so and how to create the example", async () => {
+  stubServer(HEALTH_OK, {
+    status: 404,
+    body: { detail: "Interview not found" },
+  });
+  const wrapper = await open("?entrevista=nope");
+  expect(scriptText(wrapper)).toContain("No existe la entrevista «nope»");
+  expect(scriptText(wrapper)).toContain("npm run seed:example");
+});
+
+test("a server error on the script shows an error and keeps the page up", async () => {
+  stubServer(HEALTH_OK, { status: 500, body: { detail: "boom" } });
+  const wrapper = await open();
+  expect(scriptText(wrapper)).toBe("No se puede cargar el guion");
+  expect(wrapper.get("[data-testid=script-state]").attributes("role")).toBe(
+    "status",
+  );
+  expect(wrapper.get("h1").text()).toBe("ejemplo");
 });

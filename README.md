@@ -37,6 +37,18 @@ El guion, el CV, la oferta y la configuración **no van en el repo**: viven en u
 
 `server/.env` está en `.gitignore`: no se sube. Una variable de entorno `DATA_DIR` del sistema, si existe, gana sobre el fichero.
 
+**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una un único fichero llamado exactamente `guion.md`.
+
+```
+carpeta-de-datos\
+  ejemplo\guion.md
+  mi-prueba\guion.md
+```
+
+- La app lee **solo `guion.md`**. Cualquier otro fichero de esa carpeta (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
+- El nombre de la carpeta es el nombre de la entrevista: letras, números, guiones y guion bajo, sin espacios.
+- Una pieza del guion es un título `## 7 Título`: un número entero que no se repite, y después el título.
+
 ## Arrancar
 
 ```bash
@@ -48,6 +60,14 @@ Arranca el servidor (`http://127.0.0.1:8000`) y la interfaz (`http://127.0.0.1:5
 Por separado, si solo quieres una parte: `uv run server` dentro de `server/`, o `npm run dev` dentro de `web/`. El servidor responde en `GET /api/health`.
 
 Si falla con "puerto en uso", hay otro servidor abierto en el 8000: ciérralo.
+
+### Leer un guion
+
+1. **Datos de ejemplo:** `npm run seed:example` crea la entrevista `ejemplo` en tu carpeta de datos, con un guion ficticio de 18 piezas. Si ya existe, no la toca y lo dice.
+2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre `ejemplo`. La parte de la dirección antes del `?` no elige nada.
+3. **Cuál has abierto:** su nombre aparece como título de la cabecera.
+
+Para probar otro guion, crea otra carpeta con su `guion.md` y abre su dirección.
 
 ## Comprobar el código
 
