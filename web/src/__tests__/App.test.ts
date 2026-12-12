@@ -181,6 +181,59 @@ test("unique piece IDs show no warning", async () => {
   expect(wrapper.find("[data-testid=duplicate-ids]").exists()).toBe(false);
 });
 
+function threePieces(first = "1"): Reply {
+  const ids = first === "17" ? ["17", "18", "19"] : ["1", "2", "3"];
+  return {
+    status: 200,
+    body: {
+      markdown: ids.map((id) => `## ${id} Pieza ${id}\n\nTexto.\n`).join("\n"),
+      pieces: ids.map((id) => ({ id, title: `Pieza ${id}` })),
+    },
+  };
+}
+
+const activePills = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll(".outline a[aria-current=true]").map((link) => link.text());
+
+test("the first piece is active when the script opens", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  expect(activePills(await open())).toEqual(["Pieza 1"]);
+});
+
+test("a script that starts at 17 opens with 17 active", async () => {
+  stubServer(HEALTH_OK, threePieces("17"));
+  expect(activePills(await open())).toEqual(["Pieza 17"]);
+});
+
+test("scrolling marks as active the last piece that reached the top", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  const wrapper = await open();
+  const tops = { text: 100, "piece-1": -300, "piece-2": 95, "piece-3": 400 };
+  const place = (element: Element, top: number) => {
+    element.getBoundingClientRect = () => ({ top }) as DOMRect;
+  };
+  place(wrapper.get(".text").element, tops.text);
+  place(wrapper.get("#piece-1").element, tops["piece-1"]);
+  place(wrapper.get("#piece-2").element, tops["piece-2"]);
+  place(wrapper.get("#piece-3").element, tops["piece-3"]);
+  await wrapper.get(".text").trigger("scroll");
+  expect(activePills(wrapper)).toEqual(["Pieza 2"]);
+});
+
+test("clicking a piece makes it active and shows how long opening took", async () => {
+  stubServer(HEALTH_OK, threePieces());
+  Element.prototype.scrollIntoView = vi.fn();
+  const wrapper = await open();
+  expect(wrapper.find("[data-testid=open-time]").exists()).toBe(false);
+  await wrapper.findAll(".outline a")[2].trigger("click");
+  expect(activePills(wrapper)).toEqual(["Pieza 3"]);
+  await vi.waitFor(() =>
+    expect(wrapper.get("[data-testid=open-time]").text()).toMatch(
+      /^Última apertura de pieza: \d+ ms \(máximo 300\)$/,
+    ),
+  );
+});
+
 test("an unknown interview says so and how to create the example", async () => {
   stubServer(HEALTH_OK, {
     status: 404,

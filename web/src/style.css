@@ -206,6 +206,7 @@ body {
   padding: 6px 0;
 }
 .outline {
+  position: relative;
   flex: 1;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -274,6 +275,11 @@ body {
 }
 .status {
   color: var(--muted);
+}
+.open-time {
+  margin: 6px 0 0;
+  font: 12px var(--mono);
+  color: var(--lilac);
 }
 .warning {
   padding: 6px 12px;

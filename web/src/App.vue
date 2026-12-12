@@ -17,6 +17,8 @@ const scriptState = ref<"loading" | "empty" | "ready" | "not-found" | "error">(
   "loading",
 );
 const script = ref<Script | null>(null);
+const activeId = ref<string | null>(null);
+const openMs = ref<number | null>(null);
 
 const messages = {
   checking: "Comprobando el servidor…",
@@ -45,6 +47,7 @@ async function loadHealth() {
 async function loadScript() {
   try {
     script.value = await fetchScript(interviewId);
+    activeId.value = script.value.pieces[0]?.id ?? null;
     scriptState.value = script.value.markdown.trim() === "" ? "empty" : "ready";
   } catch (error) {
     scriptState.value = error instanceof ScriptNotFound ? "not-found" : "error";
@@ -54,7 +57,29 @@ async function loadScript() {
 const duplicateIds = computed(() => repeatedIds(script.value?.pieces ?? []));
 
 function goToPiece(id: string) {
+  const started = performance.now();
+  activeId.value = id;
   document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      openMs.value = Math.round(performance.now() - started);
+    }, 0),
+  );
+}
+
+function updateActivePiece(event: Event) {
+  const container = event.currentTarget as HTMLElement;
+  const top = container.getBoundingClientRect().top + 8;
+  let current: string | null = null;
+  for (const heading of container.querySelectorAll<HTMLElement>(
+    "[data-piece][id]",
+  )) {
+    if (heading.getBoundingClientRect().top > top) {
+      break;
+    }
+    current = heading.dataset.piece ?? null;
+  }
+  activeId.value = current ?? script.value?.pieces[0]?.id ?? null;
 }
 
 onMounted(() => {
@@ -76,15 +101,19 @@ onMounted(() => {
       <ScriptOutline
         v-if="scriptState === 'ready' && script"
         :pieces="script.pieces"
+        :active-id="activeId"
         @select="goToPiece"
       />
       <div v-else class="outline" />
+      <p v-if="openMs !== null" data-testid="open-time" class="open-time">
+        Última apertura de pieza: {{ openMs }} ms (máximo 300)
+      </p>
       <div class="ship">
         <div class="rail" aria-hidden="true"><i /><i /></div>
         <b>USS ENTERPRISE</b><span>NCC-1701-D</span>
       </div>
     </aside>
-    <main class="text">
+    <main class="text" @scroll="updateActivePiece">
       <p data-testid="server-status" class="status" role="status">
         {{ message }}
       </p>
