@@ -274,3 +274,99 @@ test("a server error on the script shows an error and keeps the page up", async 
   );
   expect(wrapper.get("h1").text()).toBe("ejemplo");
 });
+
+function searchable(): Reply {
+  return {
+    status: 200,
+    body: {
+      markdown: [
+        "## 1 Introducción\n\nSoy ingeniera de software.\n",
+        "## 2 Kafka en producción\n\nMigré el sistema de colas.\n",
+        "## 3 Liderazgo\n\nDirigí un equipo de cinco personas.\n",
+      ].join("\n"),
+      pieces: [
+        { id: "1", title: "Introducción" },
+        { id: "2", title: "Kafka en producción" },
+        { id: "3", title: "Liderazgo" },
+      ],
+    },
+  };
+}
+
+async function type(wrapper: ReturnType<typeof mount>, text: string) {
+  await wrapper.get("[data-testid=search]").setValue(text);
+  await vi.advanceTimersByTimeAsync(150);
+}
+
+const pills = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll("[data-testid=outline-item]").map((link) => link.text());
+
+async function openWithTimers() {
+  vi.useFakeTimers();
+  stubServer(HEALTH_OK, searchable());
+  Element.prototype.scrollIntoView = vi.fn();
+  return open();
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("searching narrows the outline to the pieces that match, in the text by default", async () => {
+  const wrapper = await openWithTimers();
+  expect(
+    (wrapper.get("[data-testid=search-body]").element as HTMLInputElement)
+      .checked,
+  ).toBe(true);
+  await type(wrapper, "colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+  await type(wrapper, "INGENIERA");
+  expect(pills(wrapper)).toEqual(["Introducción"]);
+  await type(wrapper, "migre");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("the checkbox limits the search to the outline titles", async () => {
+  const wrapper = await openWithTimers();
+  await wrapper.get("[data-testid=search-body]").setValue(false);
+  await type(wrapper, "colas");
+  expect(wrapper.get("[data-testid=no-results]").text()).toBe(
+    "No hay piezas con «colas».",
+  );
+  await type(wrapper, "kafka");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+  await wrapper.get("[data-testid=search-body]").setValue(true);
+  await type(wrapper, "colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("the outline waits for a pause in typing and then opens the first match", async () => {
+  const wrapper = await openWithTimers();
+  await wrapper.get("[data-testid=search]").setValue("de");
+  await vi.advanceTimersByTimeAsync(100);
+  expect(pills(wrapper)).toHaveLength(3);
+  await vi.advanceTimersByTimeAsync(50);
+  expect(pills(wrapper)).toEqual([
+    "Introducción",
+    "Kafka en producción",
+    "Liderazgo",
+  ]);
+  await type(wrapper, "lider");
+  expect(activePills(wrapper)).toEqual(["Liderazgo"]);
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+test("a search without results says so and leaves the view where it was", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "lider");
+  await type(wrapper, "zzz");
+  expect(wrapper.get("[data-testid=no-results]").text()).toBe(
+    "No hay piezas con «zzz».",
+  );
+  expect(wrapper.findAll("[data-testid=outline-item]")).toHaveLength(0);
+  expect(wrapper.find("[data-testid=script-document]").exists()).toBe(true);
+  await type(wrapper, "");
+  expect(wrapper.find("[data-testid=no-results]").exists()).toBe(false);
+  expect(pills(wrapper)).toHaveLength(3);
+  expect(activePills(wrapper)).toEqual(["Liderazgo"]);
+});

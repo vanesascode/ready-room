@@ -20,6 +20,7 @@ export default tseslint.config(
       "vue/html-closing-bracket-newline": "off",
       "vue/html-indent": "off",
       "vue/max-attributes-per-line": "off",
+      "vue/html-self-closing": "off",
     },
   },
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
