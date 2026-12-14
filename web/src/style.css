@@ -220,6 +220,21 @@ body {
   gap: 6px;
   min-height: 0;
 }
+.outline a:nth-child(5n + 1) {
+  --c: var(--salmon);
+}
+.outline a:nth-child(5n + 2) {
+  --c: var(--amber);
+}
+.outline a:nth-child(5n + 3) {
+  --c: var(--lilac);
+}
+.outline a:nth-child(5n + 4) {
+  --c: var(--blue);
+}
+.outline a:nth-child(5n + 5) {
+  --c: var(--pink);
+}
 .outline a {
   position: relative;
   display: block;
@@ -231,7 +246,7 @@ body {
   font: 500 15px/1.15 var(--head);
   text-transform: uppercase;
 }
-.outline a.active::after {
+.outline a[aria-current="true"]::after {
   content: "";
   position: absolute;
   right: 7px;
@@ -287,7 +302,7 @@ body {
 .script-document h2 {
   font: 500 28px/1.1 var(--head);
   text-transform: uppercase;
-  color: var(--c, var(--amber));
+  color: var(--amber);
   margin: 10px 0 8px;
   letter-spacing: 0.01em;
 }
@@ -302,7 +317,7 @@ body {
   display: block;
   height: 70vh;
 }
-.script-document .piece-id {
+.script-document [data-piece-number] {
   display: none;
 }
 .script-document a {

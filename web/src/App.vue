@@ -110,7 +110,7 @@ onMounted(() => {
       </p>
       <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
-    <main class="text" @scroll="updateActivePiece">
+    <main class="text" data-testid="script-scroll" @scroll="updateActivePiece">
       <p data-testid="server-status" class="status" role="status">
         {{ message }}
       </p>
@@ -135,7 +135,6 @@ onMounted(() => {
       <ScriptDocument
         v-if="scriptState === 'ready' && script"
         :markdown="script.markdown"
-        :pieces="script.pieces"
       />
     </main>
   </div>
