@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 
 import { fetchHealth } from "./health";
 import ScriptDocument from "./ScriptDocument.vue";
@@ -20,12 +27,15 @@ const scriptState = ref<"loading" | "empty" | "ready" | "not-found" | "error">(
 const script = ref<Script | null>(null);
 const activeId = ref<string | null>(null);
 const openMs = ref<number | null>(null);
+const searchMs = ref<number | null>(null);
+const pieceNotFound = ref(false);
 
 const SEARCH_DELAY_MS = 150;
 const searchText = ref("");
 const searchBody = ref(true);
 const appliedQuery = ref("");
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let typedAt = 0;
 
 const messages = {
   checking: "Comprobando el servidor…",
@@ -62,6 +72,7 @@ async function loadScript() {
 }
 
 watch(searchText, (value) => {
+  typedAt = performance.now();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     appliedQuery.value = value;
@@ -78,6 +89,15 @@ const results = computed(() =>
       )
     : [],
 );
+watch(appliedQuery, async () => {
+  await nextTick();
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      searchMs.value = Math.round(performance.now() - typedAt);
+    }, 0),
+  );
+});
+
 const noResults = computed(
   () => appliedQuery.value.trim() !== "" && results.value.length === 0,
 );
@@ -90,8 +110,17 @@ watch(results, (found) => {
 
 const duplicateIds = computed(() => repeatedIds(script.value?.pieces ?? []));
 
+function followLink(id: string) {
+  if (script.value?.pieces.some((piece) => piece.id === id)) {
+    goToPiece(id);
+  } else {
+    pieceNotFound.value = true;
+  }
+}
+
 function goToPiece(id: string) {
   const started = performance.now();
+  pieceNotFound.value = false;
   activeId.value = id;
   document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
   requestAnimationFrame(() =>
@@ -166,6 +195,9 @@ onMounted(() => {
       <p v-if="openMs !== null" data-testid="open-time" class="open-time">
         Última apertura de pieza: {{ openMs }} ms (máximo 300)
       </p>
+      <p v-if="searchMs !== null" data-testid="search-time" class="open-time">
+        Última búsqueda: {{ searchMs }} ms (máximo 200)
+      </p>
       <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
     <main class="text" data-testid="script-scroll" @scroll="updateActivePiece">
@@ -193,8 +225,24 @@ onMounted(() => {
       <ScriptDocument
         v-if="scriptState === 'ready' && script"
         :markdown="script.markdown"
+        @follow-link="followLink"
       />
     </main>
+  </div>
+  <div
+    v-if="pieceNotFound"
+    data-testid="piece-not-found"
+    role="alert"
+    class="warning floating"
+  >
+    <span>No encuentro esa pieza.</span>
+    <button
+      type="button"
+      data-testid="piece-not-found-close"
+      @click="pieceNotFound = false"
+    >
+      Cerrar
+    </button>
   </div>
   <div class="bottom">
     <div class="elbow-b" />

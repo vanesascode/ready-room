@@ -4,13 +4,17 @@ export type SearchScope = "titles" | "titles+body";
 
 const PIECE_LINE = /^## ([0-9]+)(?:[ \t]+.*)?$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-const LINK = /\[([^\]]*)\]\(#[^)]*\)/g;
+const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
+const LINE_PREFIX =
+  /^ {0,3}(?:(?:>[ \t]?)+|#{1,6}[ \t]+|[-*+][ \t]+|\d+[.)][ \t]+)+/;
+const INLINE_MARKS = /\*+|~~|`+|__+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu;
 
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/==/g, "")
+    .replace(/\s+/g, " ")
     .toLowerCase();
 }
 
@@ -22,6 +26,17 @@ function closesFence(line: string, opening: string): boolean {
     fence[1].length >= opening.length &&
     fence[2].trim() === ""
   );
+}
+
+function visibleText(markdown: string): string {
+  return markdown
+    .split("\n")
+    .map((line) => line.replace(LINE_PREFIX, ""))
+    .join(" ")
+    .replace(LINK, "$1")
+    .replace(INLINE_MARKS, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function pieceBodies(markdown: string): string[] {
@@ -40,10 +55,10 @@ export function pieceBodies(markdown: string): string[] {
       continue;
     }
     if (bodies.length > 0) {
-      bodies[bodies.length - 1] += `${line.replace(LINK, "$1")}\n`;
+      bodies[bodies.length - 1] += `${line}\n`;
     }
   }
-  return bodies;
+  return bodies.map(visibleText);
 }
 
 export function searchPieces(

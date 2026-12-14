@@ -6,8 +6,10 @@ import StarterKit from "@tiptap/starter-kit";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
 import { pieceMarks } from "./pieceMarks";
+import { pieceIdFromHref } from "./pieces";
 
 const props = defineProps<{ markdown: string }>();
+const emit = defineEmits<{ followLink: [id: string] }>();
 
 const element = ref<HTMLElement | null>(null);
 let editor: Editor | null = null;
@@ -31,8 +33,22 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => editor?.destroy());
+
+function followLink(event: MouseEvent) {
+  const link = (event.target as HTMLElement).closest("a");
+  const id = pieceIdFromHref(link?.getAttribute("href") ?? null);
+  if (id !== null) {
+    event.preventDefault();
+    emit("followLink", id);
+  }
+}
 </script>
 
 <template>
-  <div ref="element" class="script-document" data-testid="script-document" />
+  <div
+    ref="element"
+    class="script-document"
+    data-testid="script-document"
+    @click="followLink"
+  />
 </template>

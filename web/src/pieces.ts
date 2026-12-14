@@ -2,6 +2,11 @@ import type { Piece } from "./script";
 
 export const PIECE_HEADING = /^([0-9]+)(?:[ \t]+|$)/;
 
+export function pieceIdFromHref(href: string | null): string | null {
+  const id = href?.startsWith("#") ? href.slice(1) : "";
+  return id === "" ? null : id;
+}
+
 export function pieceDomId(id: string): string {
   return `piece-${id}`;
 }

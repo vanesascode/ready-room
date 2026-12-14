@@ -28,13 +28,13 @@ const ids = (found: Piece[]) => found.map((piece) => piece.id);
 test("splits the text of each piece and ignores headings inside code blocks", () => {
   const bodies = pieceBodies(markdown);
   expect(bodies).toHaveLength(3);
-  expect(bodies[2]).toContain("## 9 Esto no es una pieza");
+  expect(bodies[2]).toContain("9 Esto no es una pieza");
   expect(bodies[2]).toContain("Dirigí un equipo");
   expect(bodies[0]).not.toContain("Kafka");
 });
 
 test("text before the first piece belongs to no piece", () => {
-  expect(pieceBodies("Prefacio\n\n## 4 Uno\nTexto")).toEqual(["Texto\n"]);
+  expect(pieceBodies("Prefacio\n\n## 4 Uno\nTexto")).toEqual(["Texto"]);
   expect(pieceBodies("Solo prefacio")).toEqual([]);
 });
 
@@ -76,6 +76,25 @@ test("an empty or blank query returns every piece", () => {
   expect(searchPieces(markdown, pieces, "   ", "titles+body")).toEqual(pieces);
 });
 
+test("spaces and tabs around the query are ignored", () => {
+  const expected = ids(searchPieces(markdown, pieces, "colas", "titles+body"));
+  expect(expected).toEqual(["2"]);
+  for (const query of ["  colas", "colas  ", "\t colas", "\u00a0colas"]) {
+    expect(ids(searchPieces(markdown, pieces, query, "titles+body"))).toEqual(
+      expected,
+    );
+  }
+});
+
+test("repeated spaces between words count as one", () => {
+  expect(
+    ids(searchPieces(markdown, pieces, "la  pieza   3", "titles+body")),
+  ).toEqual(ids(searchPieces(markdown, pieces, "la pieza 3", "titles+body")));
+  expect(
+    ids(searchPieces(markdown, pieces, "  la  pieza   3 ", "titles+body")),
+  ).not.toEqual([]);
+});
+
 test("a word only in the body matches with titles+body and not with titles", () => {
   expect(ids(searchPieces(markdown, pieces, "colas", "titles+body"))).toEqual([
     "2",
@@ -106,4 +125,38 @@ test("a script of about 160 KB is searched well under 200 ms", () => {
   const found = searchPieces(big, many, "palabra-final", "titles+body");
   expect(performance.now() - started).toBeLessThan(200);
   expect(ids(found)).toEqual(["160"]);
+});
+
+const edge: Piece[] = [{ id: "1", title: "Pieza" }];
+const found = (text: string, query: string) =>
+  searchPieces(`## 1 Pieza\n${text}\n`, edge, query, "titles+body").length;
+
+test("formatting marks in the middle of a phrase do not hide it", () => {
+  expect(found("sistema de **colas** y servicios", "sistema de colas")).toBe(1);
+  expect(found("sistema de *colas* y _servicios_", "colas y servicios")).toBe(
+    1,
+  );
+  expect(found("el ==resaltado== sigue", "el resaltado sigue")).toBe(1);
+  expect(found("usa `kafka` aquí", "usa kafka aqui")).toBe(1);
+});
+
+test("a phrase split over two lines is found as one phrase", () => {
+  expect(found("el servicio de\nmensajería\n\ny más", "de mensajeria")).toBe(1);
+});
+
+test("list, quote and heading marks at the start of a line are not text", () => {
+  expect(found("- uno\n- dos\n1. tres\n> cita", "uno dos tres cita")).toBe(1);
+  expect(found("### Subtítulo\ntexto", "subtitulo texto")).toBe(1);
+});
+
+test("the target of a link is not searchable text, the label is", () => {
+  expect(found("ver [docs](https://kafka.apache.org)", "apache")).toBe(0);
+  expect(found("ver [docs](https://kafka.apache.org)", "ver docs")).toBe(1);
+  expect(found("ver [la dos](#2)", "la dos")).toBe(1);
+  expect(found("![diagrama](https://x.test/a.png)", "diagrama")).toBe(1);
+  expect(found("![diagrama](https://x.test/a.png)", "x.test")).toBe(0);
+});
+
+test("underscores inside words are kept", () => {
+  expect(found("la variable snake_case_name", "snake_case_name")).toBe(1);
 });
