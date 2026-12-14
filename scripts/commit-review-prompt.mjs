@@ -2,8 +2,8 @@
 // Claude Code PreToolUse hook: before a `git commit` that includes code changes, ask the person
 // whether the critical review and the second opinion have been done (build-implementation, step 5a).
 //
-//   1. Code changed and no finished `*-critica.md` among the changes -> ask about the critical review.
-//   2. Critical review finished but no `*-review-code.md`            -> ask about the second opinion.
+//   1. Code changed and no finished `*-revision-critica.md` among the changes -> ask about the critical review.
+//   2. Critical review finished but no `*-revision-codigo.md`            -> ask about the second opinion.
 //   3. Both there (or no code changes)                                 -> say nothing.
 //
 // It asks (permissionDecision "ask"); the person decides. The prompts are in Spanish on purpose:
@@ -26,9 +26,9 @@ import { fileURLToPath } from "node:url";
 
 export const CODE_PATTERNS = [/^server\/src\//, /^web\/src\//, /^scripts\//];
 export const BIG_DIFF_LINES = 200;
-const CRITICAL_SUFFIX = "-critica.md";
-const REVIEW_SUFFIX = "-review-code.md";
-const REQUIRED_SECTIONS = [1, 9];
+const CRITICAL_SUFFIX = "-revision-critica.md";
+const REVIEW_SUFFIX = "-revision-codigo.md";
+const REQUIRED_SECTIONS = [1, 7];
 
 export function isGitCommit(command) {
   return /\bgit\s+(?:-[Cc]\s+\S+\s+)*commit\b/.test(command ?? "");
@@ -47,6 +47,7 @@ export function criticalReviewProblems(text) {
   for (const number of REQUIRED_SECTIONS) {
     if (!new RegExp(`^## ${number}\\. `, "m").test(text)) problems.push(`falta la sección ${number}`);
   }
+  if (!/^Segunda opinión/m.test(text)) problems.push("falta la línea de la segunda opinión");
   return problems;
 }
 
@@ -58,7 +59,7 @@ export function commitQuestion({ changed, lines, criticalProblems }) {
   const criticalFiles = changed.filter((file) => file.endsWith(CRITICAL_SUFFIX));
   if (criticalFiles.length === 0) {
     return [
-      "Este commit cambia código y no hay revisión crítica de la historia (un `*-critica.md` en `docs/.../review/`).",
+      "Este commit cambia código y no hay revisión crítica de la historia (un `*-revision-critica.md` en `docs/.../review/`).",
       "¿Quieres hacerla antes del commit? Responde NO para cancelar el commit y hacerla; responde SÍ si este cambio no la necesita.",
     ].join("\n");
   }

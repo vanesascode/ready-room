@@ -274,3 +274,193 @@ test("a server error on the script shows an error and keeps the page up", async 
   );
   expect(wrapper.get("h1").text()).toBe("ejemplo");
 });
+
+function searchable(): Reply {
+  return {
+    status: 200,
+    body: {
+      markdown: [
+        "## 1 Introducción\n\nSoy ingeniera de software.\n",
+        "## 2 Kafka en producción\n\nMigré el sistema de colas.\n",
+        "## 3 Liderazgo\n\nDirigí un equipo de cinco personas.\n",
+      ].join("\n"),
+      pieces: [
+        { id: "1", title: "Introducción" },
+        { id: "2", title: "Kafka en producción" },
+        { id: "3", title: "Liderazgo" },
+      ],
+    },
+  };
+}
+
+async function type(wrapper: ReturnType<typeof mount>, text: string) {
+  await wrapper.get("[data-testid=search]").setValue(text);
+  await vi.advanceTimersByTimeAsync(150);
+}
+
+const pills = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll("[data-testid=outline-item]").map((link) => link.text());
+
+async function openWithTimers() {
+  vi.useFakeTimers();
+  stubServer(HEALTH_OK, searchable());
+  Element.prototype.scrollIntoView = vi.fn();
+  return open();
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("searching narrows the outline to the pieces that match, in the text by default", async () => {
+  const wrapper = await openWithTimers();
+  expect(
+    (wrapper.get("[data-testid=search-body]").element as HTMLInputElement)
+      .checked,
+  ).toBe(true);
+  await type(wrapper, "colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+  await type(wrapper, "INGENIERA");
+  expect(pills(wrapper)).toEqual(["Introducción"]);
+  await type(wrapper, "migre");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("spaces typed before the word are ignored", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "   colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("repeated spaces between words are ignored", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "sistema   de  colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("the checkbox limits the search to the outline titles", async () => {
+  const wrapper = await openWithTimers();
+  await wrapper.get("[data-testid=search-body]").setValue(false);
+  await type(wrapper, "colas");
+  expect(wrapper.get("[data-testid=no-results]").text()).toBe(
+    "No hay piezas con «colas».",
+  );
+  await type(wrapper, "kafka");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+  await wrapper.get("[data-testid=search-body]").setValue(true);
+  await type(wrapper, "colas");
+  expect(pills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("the outline waits for a pause in typing and then opens the first match", async () => {
+  const wrapper = await openWithTimers();
+  await wrapper.get("[data-testid=search]").setValue("de");
+  await vi.advanceTimersByTimeAsync(100);
+  expect(pills(wrapper)).toHaveLength(3);
+  await vi.advanceTimersByTimeAsync(50);
+  expect(pills(wrapper)).toEqual([
+    "Introducción",
+    "Kafka en producción",
+    "Liderazgo",
+  ]);
+  await type(wrapper, "lider");
+  expect(activePills(wrapper)).toEqual(["Liderazgo"]);
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+test("a search without results says so and leaves the view where it was", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "lider");
+  await type(wrapper, "zzz");
+  expect(wrapper.get("[data-testid=no-results]").text()).toBe(
+    "No hay piezas con «zzz».",
+  );
+  expect(wrapper.findAll("[data-testid=outline-item]")).toHaveLength(0);
+  expect(wrapper.find("[data-testid=script-document]").exists()).toBe(true);
+  await type(wrapper, "");
+  expect(wrapper.find("[data-testid=no-results]").exists()).toBe(false);
+  expect(pills(wrapper)).toHaveLength(3);
+  expect(activePills(wrapper)).toEqual(["Liderazgo"]);
+});
+
+test("clearing the search leaves the document where it was", async () => {
+  const wrapper = await openWithTimers();
+  const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+  await type(wrapper, "lider");
+  expect(scroll).toHaveBeenCalledTimes(1);
+  await type(wrapper, "");
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(pills(wrapper)).toHaveLength(3);
+  expect(activePills(wrapper)).toEqual(["Liderazgo"]);
+});
+
+test("shows how long the last search took", async () => {
+  const wrapper = await openWithTimers();
+  expect(wrapper.find("[data-testid=search-time]").exists()).toBe(false);
+  await type(wrapper, "lider");
+  await vi.advanceTimersByTimeAsync(50);
+  expect(wrapper.get("[data-testid=search-time]").text()).toMatch(
+    /^Última búsqueda: \d+ ms \(máximo 200\)$/,
+  );
+});
+
+function linked(): Reply {
+  return {
+    status: 200,
+    body: {
+      markdown:
+        "## 1 Uno\n\nVer [la dos](#2) y [una rota](#99).\n\n## 2 Dos\n\nTexto.\n",
+      pieces: [
+        { id: "1", title: "Uno" },
+        { id: "2", title: "Dos" },
+      ],
+    },
+  };
+}
+
+test("a link to an existing piece opens it", async () => {
+  stubServer(HEALTH_OK, linked());
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const wrapper = await open();
+  await wrapper
+    .get("[data-testid=script-document] [href='#2']")
+    .trigger("click");
+  expect(scroll.mock.contexts[0]).toBe(wrapper.get("#piece-2").element);
+  expect(activePills(wrapper)).toEqual(["Dos"]);
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
+});
+
+test("a link to a missing piece says so and leaves the view where it was", async () => {
+  stubServer(HEALTH_OK, linked());
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const wrapper = await open();
+  await wrapper
+    .get("[data-testid=script-document] [href='#99']")
+    .trigger("click");
+  expect(wrapper.get("[data-testid=piece-not-found]").text()).toContain(
+    "No encuentro esa pieza.",
+  );
+  expect(
+    wrapper
+      .get("[data-testid=script-scroll]")
+      .find("[data-testid=piece-not-found]")
+      .exists(),
+  ).toBe(false);
+  expect(scroll).not.toHaveBeenCalled();
+  expect(activePills(wrapper)).toEqual(["Uno"]);
+  await wrapper.findAll("[data-testid=outline-item]")[1].trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
+});
+
+test("the missing-piece notice can be closed", async () => {
+  stubServer(HEALTH_OK, linked());
+  Element.prototype.scrollIntoView = vi.fn();
+  const wrapper = await open();
+  await wrapper
+    .get("[data-testid=script-document] [href='#99']")
+    .trigger("click");
+  await wrapper.get("[data-testid=piece-not-found-close]").trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
+});

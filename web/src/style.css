@@ -193,6 +193,38 @@ body {
   border-radius: 0 6.5px 6.5px 0;
 }
 
+.search {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 8px 12px 8px;
+}
+.search input[type="search"] {
+  flex: 1;
+  min-width: 120px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  font:
+    14px "Inter",
+    system-ui,
+    sans-serif;
+  background: var(--surface);
+  color: var(--text);
+}
+.search .scope {
+  flex: none;
+  font: 12px var(--mono);
+  color: var(--orange);
+  cursor: pointer;
+}
+.search input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
 .workspace {
   flex: 1;
   display: flex;
@@ -246,6 +278,11 @@ body {
   font: 500 15px/1.15 var(--head);
   text-transform: uppercase;
 }
+.no-results {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+}
 .outline a[aria-current="true"]::after {
   content: "";
   position: absolute;
@@ -296,6 +333,28 @@ body {
   border-radius: 12px 4px 4px 12px;
 }
 
+.floating {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 44px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.floating button {
+  flex: none;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 10px;
+  font: 500 13px var(--head);
+  text-transform: uppercase;
+  color: var(--on-primary);
+  background: var(--amber);
+  cursor: pointer;
+}
 .script-document .tiptap {
   outline: none;
 }
