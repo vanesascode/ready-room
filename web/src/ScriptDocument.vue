@@ -5,11 +5,9 @@ import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
-import { pieceColors } from "./pieces";
 import { pieceMarks } from "./pieceMarks";
-import type { Piece } from "./script";
 
-const props = defineProps<{ markdown: string; pieces: Piece[] }>();
+const props = defineProps<{ markdown: string }>();
 
 const element = ref<HTMLElement | null>(null);
 let editor: Editor | null = null;
@@ -24,7 +22,7 @@ onMounted(() => {
       }),
       Highlight,
       Markdown,
-      pieceMarks(() => pieceColors(props.pieces)),
+      pieceMarks(),
     ],
     content: props.markdown,
     contentType: "markdown",

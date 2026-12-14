@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 
-import { pieceColors, pieceDomId } from "./pieces";
+import { scrollTopToReveal } from "./outlineScroll";
+import { pieceDomId } from "./pieces";
 import type { Piece } from "./script";
 
 const props = defineProps<{ pieces: Piece[]; activeId: string | null }>();
-const colors = computed(() => pieceColors(props.pieces));
 const activeIndex = computed(() =>
   props.pieces.findIndex((piece) => piece.id === props.activeId),
 );
@@ -18,15 +18,16 @@ watch(activeIndex, async () => {
   if (!container || !link) {
     return;
   }
-  if (link.offsetTop < container.scrollTop) {
-    container.scrollTop = link.offsetTop;
-  } else if (
-    link.offsetTop + link.offsetHeight >
-    container.scrollTop + container.clientHeight
-  ) {
-    container.scrollTop =
-      link.offsetTop + link.offsetHeight - container.clientHeight;
-  }
+  const itemTop =
+    link.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop;
+  container.scrollTop = scrollTopToReveal(
+    itemTop,
+    link.offsetHeight,
+    container.scrollTop,
+    container.clientHeight,
+  );
 });
 const emit = defineEmits<{ select: [id: string] }>();
 </script>
@@ -37,9 +38,8 @@ const emit = defineEmits<{ select: [id: string] }>();
       v-for="(piece, index) in pieces"
       :key="index"
       :href="`#${pieceDomId(piece.id)}`"
-      :class="{ active: index === activeIndex }"
+      data-testid="outline-item"
       :aria-current="index === activeIndex ? 'true' : undefined"
-      :style="{ '--c': colors.get(piece.id) }"
       @click.prevent="emit('select', piece.id)"
     >
       {{ piece.title }}
