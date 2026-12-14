@@ -84,11 +84,12 @@ test("loads the example interview by default and shows its outline and text", as
   const fetchMock = stubServer(HEALTH_OK, twoPieces());
   const wrapper = await open();
   expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/ejemplo/guion");
-  expect(wrapper.findAll(".outline a").map((link) => link.text())).toEqual([
-    "Uno",
-    "Dos",
-  ]);
-  const headings = wrapper.findAll(".script-document h2");
+  expect(
+    wrapper.findAll("[data-testid=outline-item]").map((link) => link.text()),
+  ).toEqual(["Uno", "Dos"]);
+  const headings = wrapper.findAll(
+    "[data-testid=script-document] [data-piece]",
+  );
   expect(headings.map((heading) => heading.attributes("id"))).toEqual([
     "piece-1",
     "piece-2",
@@ -100,7 +101,9 @@ test("the document cannot be edited", async () => {
   stubServer(HEALTH_OK, twoPieces());
   const wrapper = await open();
   expect(
-    wrapper.get(".script-document .tiptap").attributes("contenteditable"),
+    wrapper
+      .get("[data-testid=script-document] [contenteditable]")
+      .attributes("contenteditable"),
   ).toBe("false");
 });
 
@@ -109,7 +112,7 @@ test("clicking a piece in the outline scrolls the document to it", async () => {
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;
   const wrapper = await open();
-  await wrapper.findAll(".outline a")[1].trigger("click");
+  await wrapper.findAll("[data-testid=outline-item]")[1].trigger("click");
   expect(scroll).toHaveBeenCalledTimes(1);
   expect(scroll.mock.contexts[0]).toBe(wrapper.get("#piece-2").element);
 });
@@ -136,7 +139,7 @@ test("a script with text but no pieces still shows its text", async () => {
   });
   const wrapper = await open();
   expect(wrapper.find("[data-testid=script-state]").exists()).toBe(false);
-  expect(wrapper.get(".script-document").text()).toContain(
+  expect(wrapper.get("[data-testid=script-document]").text()).toContain(
     "Solo texto, sin piezas.",
   );
 });
@@ -167,11 +170,9 @@ test("repeated piece IDs show a warning that names them", async () => {
 test("repeated IDs still show every pill and only one target per ID", async () => {
   stubServer(HEALTH_OK, repeatedIds());
   const wrapper = await open();
-  expect(wrapper.findAll(".outline a").map((link) => link.text())).toEqual([
-    "Uno",
-    "Dos",
-    "Otra vez",
-  ]);
+  expect(
+    wrapper.findAll("[data-testid=outline-item]").map((link) => link.text()),
+  ).toEqual(["Uno", "Dos", "Otra vez"]);
   expect(wrapper.findAll("#piece-1")).toHaveLength(1);
 });
 
@@ -193,7 +194,9 @@ function threePieces(first = "1"): Reply {
 }
 
 const activePills = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.findAll(".outline a[aria-current=true]").map((link) => link.text());
+  wrapper
+    .findAll("[data-testid=outline-item][aria-current=true]")
+    .map((link) => link.text());
 
 test("the first piece is active when the script opens", async () => {
   stubServer(HEALTH_OK, threePieces());
@@ -212,11 +215,11 @@ test("scrolling marks as active the last piece that reached the top", async () =
   const place = (element: Element, top: number) => {
     element.getBoundingClientRect = () => ({ top }) as DOMRect;
   };
-  place(wrapper.get(".text").element, tops.text);
+  place(wrapper.get("[data-testid=script-scroll]").element, tops.text);
   place(wrapper.get("#piece-1").element, tops["piece-1"]);
   place(wrapper.get("#piece-2").element, tops["piece-2"]);
   place(wrapper.get("#piece-3").element, tops["piece-3"]);
-  await wrapper.get(".text").trigger("scroll");
+  await wrapper.get("[data-testid=script-scroll]").trigger("scroll");
   expect(activePills(wrapper)).toEqual(["Pieza 2"]);
 });
 
@@ -225,7 +228,7 @@ test("clicking a piece makes it active and shows how long opening took", async (
   Element.prototype.scrollIntoView = vi.fn();
   const wrapper = await open();
   expect(wrapper.find("[data-testid=open-time]").exists()).toBe(false);
-  await wrapper.findAll(".outline a")[2].trigger("click");
+  await wrapper.findAll("[data-testid=outline-item]")[2].trigger("click");
   expect(activePills(wrapper)).toEqual(["Pieza 3"]);
   await vi.waitFor(() =>
     expect(wrapper.get("[data-testid=open-time]").text()).toMatch(

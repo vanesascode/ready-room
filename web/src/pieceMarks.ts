@@ -4,7 +4,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 import { PIECE_HEADING, pieceDomId } from "./pieces";
 
-export function pieceMarks(colors: () => Map<string, string>) {
+export function pieceMarks() {
   return Extension.create({
     name: "pieceMarks",
     addProseMirrorPlugins() {
@@ -19,8 +19,7 @@ export function pieceMarks(colors: () => Map<string, string>) {
                   return;
                 }
                 const match = PIECE_HEADING.exec(node.textContent);
-                const color = match && colors().get(match[1]);
-                if (!match || !color) {
+                if (!match) {
                   return;
                 }
                 const first = !seen.has(match[1]);
@@ -29,10 +28,9 @@ export function pieceMarks(colors: () => Map<string, string>) {
                   Decoration.node(pos, pos + node.nodeSize, {
                     ...(first ? { id: pieceDomId(match[1]) } : {}),
                     "data-piece": match[1],
-                    style: `--c: ${color}`,
                   }),
                   Decoration.inline(pos + 1, pos + 1 + match[0].length, {
-                    class: "piece-id",
+                    "data-piece-number": "",
                   }),
                 );
               });
