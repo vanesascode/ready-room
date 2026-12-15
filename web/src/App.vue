@@ -13,7 +13,8 @@ import ScriptDocument from "./ScriptDocument.vue";
 import ScriptOutline from "./ScriptOutline.vue";
 import { pieceDomId, repeatedIds } from "./pieces";
 import { searchPieces } from "./search";
-import { fetchScript, ScriptNotFound, type Script } from "./script";
+import { createSaver, type Saver, type SaveState } from "./save";
+import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
 
 const DEFAULT_INTERVIEW = "ejemplo";
 const interviewId =
@@ -29,6 +30,27 @@ const activeId = ref<string | null>(null);
 const openMs = ref<number | null>(null);
 const searchMs = ref<number | null>(null);
 const pieceNotFound = ref(false);
+const editing = ref(false);
+const saveState = ref<SaveState>("idle");
+const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
+let saver: Saver | null = null;
+
+const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
+  saving: "Guardando…",
+  saved: "Guardado",
+  error: "No se pudo guardar",
+  conflict: "Guion desactualizado",
+};
+
+function reload() {
+  window.location.reload();
+}
+
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
+  if (saver?.hasUnsaved()) {
+    event.preventDefault();
+  }
+}
 
 const SEARCH_DELAY_MS = 150;
 const searchText = ref("");
@@ -66,6 +88,19 @@ async function loadScript() {
     script.value = await fetchScript(interviewId);
     activeId.value = script.value.pieces[0]?.id ?? null;
     scriptState.value = script.value.markdown.trim() === "" ? "empty" : "ready";
+    saver = createSaver({
+      send: (markdown, revision) => saveScript(interviewId, markdown, revision),
+      getMarkdown: () => scriptDocument.value?.getMarkdown() ?? null,
+      revision: script.value.revision,
+      onState: (state) => (saveState.value = state),
+      onSaved: (markdown, reply) => {
+        script.value = {
+          markdown,
+          pieces: reply.pieces,
+          revision: reply.revision,
+        };
+      },
+    });
   } catch (error) {
     scriptState.value = error instanceof ScriptNotFound ? "not-found" : "error";
   }
@@ -145,9 +180,14 @@ function updateActivePiece(event: Event) {
   activeId.value = current ?? script.value?.pieces[0]?.id ?? null;
 }
 
-onBeforeUnmount(() => clearTimeout(searchTimer));
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+  saver?.dispose();
+  window.removeEventListener("beforeunload", warnBeforeLeaving);
+});
 
 onMounted(() => {
+  window.addEventListener("beforeunload", warnBeforeLeaving);
   void loadHealth();
   void loadScript();
 });
@@ -172,6 +212,49 @@ onMounted(() => {
       <input v-model="searchBody" type="checkbox" data-testid="search-body" />
       esquema y texto
     </label>
+    <span
+      v-if="saveState !== 'idle'"
+      class="save-status"
+      data-testid="save-status"
+      :data-state="saveState"
+      role="status"
+    >
+      {{ saveMessages[saveState] }}
+    </span>
+    <button
+      type="button"
+      class="mode"
+      data-testid="mode"
+      :aria-pressed="editing"
+      @click="editing = !editing"
+    >
+      {{ editing ? "Leer" : "Editar" }}
+    </button>
+  </div>
+  <div
+    v-if="saveState === 'error'"
+    class="warning save-banner"
+    data-testid="save-banner"
+    role="alert"
+  >
+    <span>No se pudo guardar. Tu texto sigue aquí; reintentando.</span>
+    <button type="button" data-testid="save-retry" @click="saver?.retryNow()">
+      Reintentar
+    </button>
+  </div>
+  <div
+    v-if="saveState === 'conflict'"
+    class="warning save-banner"
+    data-testid="save-conflict"
+    role="alert"
+  >
+    <span>
+      Este guion cambió en otra pestaña, así que lo que escribes aquí ya no se
+      guarda. Tu texto sigue en pantalla, pero si recargas lo perderás.
+    </span>
+    <button type="button" data-testid="save-reload" @click="reload()">
+      Recargar
+    </button>
   </div>
   <div class="workspace">
     <aside class="side">
@@ -224,8 +307,11 @@ onMounted(() => {
       </p>
       <ScriptDocument
         v-if="scriptState === 'ready' && script"
+        ref="scriptDocument"
         :markdown="script.markdown"
+        :editable="editing"
         @follow-link="followLink"
+        @edited="saver?.edited()"
       />
     </main>
   </div>
