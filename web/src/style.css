@@ -220,6 +220,41 @@ body {
   color: var(--orange);
   cursor: pointer;
 }
+.search .save-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px var(--head);
+  color: var(--blue);
+}
+.search .save-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.search .save-status[data-state="error"],
+.search .save-status[data-state="conflict"] {
+  color: var(--err);
+}
+.search .mode {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 17px;
+  font: 500 15px/1 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-primary);
+  background: var(--orange);
+  cursor: pointer;
+}
+.search .mode:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
 .search input:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
@@ -344,6 +379,14 @@ body {
   justify-content: space-between;
   gap: 12px;
 }
+.save-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 12px 8px;
+}
+.save-banner button,
 .floating button {
   flex: none;
   padding: 2px 12px;

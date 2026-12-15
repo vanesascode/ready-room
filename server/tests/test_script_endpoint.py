@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -32,7 +33,11 @@ def test_interview_without_script_returns_no_pieces(tmp_path: Path) -> None:
     (tmp_path / "ejemplo").mkdir()
     response = TestClient(create_app(tmp_path)).get(SCRIPT_PATH)
     assert response.status_code == 200
-    assert response.json() == {"markdown": "", "pieces": []}
+    assert response.json() == {
+        "markdown": "",
+        "pieces": [],
+        "revision": hashlib.sha256(b"").hexdigest(),
+    }
 
 
 def test_unknown_interview_is_a_404(tmp_path: Path) -> None:
@@ -46,7 +51,7 @@ def test_an_invalid_interview_id_is_a_404(tmp_path: Path) -> None:
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("method", ["PUT", "POST", "PATCH", "DELETE"])
+@pytest.mark.parametrize("method", ["POST", "PATCH", "DELETE"])
 def test_there_is_no_route_that_writes_the_script(tmp_path: Path, method: str) -> None:
     client = client_with_example(tmp_path)
     before = (tmp_path / "ejemplo" / SCRIPT_FILE).read_bytes()

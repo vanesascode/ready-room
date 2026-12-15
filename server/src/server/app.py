@@ -1,10 +1,26 @@
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 from server.config import load_data_dir
-from server.script_store import InterviewNotFound, ScriptUnreadable, read_script
+from server.script_store import (
+    DiskFull,
+    InterviewNotFound,
+    InvalidScriptText,
+    RevisionConflict,
+    ScriptNotWritable,
+    ScriptUnreadable,
+    read_script,
+    save_script,
+)
+
+
+class SaveScriptRequest(BaseModel):
+    revision: str
+    markdown: str
 
 
 def create_app(data_dir: Path | None = None) -> FastAPI:
@@ -26,6 +42,31 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         return {
             "markdown": script.markdown,
             "pieces": [asdict(piece) for piece in script.pieces],
+            "revision": script.revision,
+        }
+
+    @app.put("/api/entrevistas/{interview_id}/guion")
+    def put_script(interview_id: str, body: SaveScriptRequest) -> dict[str, object]:
+        try:
+            script = save_script(
+                app.state.data_dir, interview_id, body.markdown, body.revision
+            )
+        except InterviewNotFound:
+            raise HTTPException(status_code=404, detail="Interview not found")
+        except RevisionConflict:
+            raise HTTPException(
+                status_code=409, detail="The script changed since it was loaded"
+            )
+        except InvalidScriptText as error:
+            raise HTTPException(status_code=422, detail=str(error))
+        except DiskFull as error:
+            raise HTTPException(status_code=507, detail=str(error))
+        except (ScriptNotWritable, ScriptUnreadable) as error:
+            raise HTTPException(status_code=500, detail=str(error))
+        return {
+            "revision": script.revision,
+            "pieces": [asdict(piece) for piece in script.pieces],
+            "guardadoEn": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
 
     return app

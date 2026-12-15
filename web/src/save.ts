@@ -1,0 +1,104 @@
+import type { Piece } from "./script";
+
+export type SaveState = "idle" | "saving" | "saved" | "error" | "conflict";
+export type SaveReply = { revision: string; pieces: Piece[] };
+
+export class SaveConflict extends Error {}
+
+type SaverOptions = {
+  send: (markdown: string, revision: string) => Promise<SaveReply>;
+  getMarkdown: () => string | null;
+  revision: string;
+  onState: (state: SaveState) => void;
+  onSaved: (markdown: string, reply: SaveReply) => void;
+};
+
+export type Saver = {
+  edited: () => void;
+  retryNow: () => void;
+  hasUnsaved: () => boolean;
+  dispose: () => void;
+};
+
+export const SAVE_DELAY_MS = 1000;
+export const RETRY_DELAYS_MS = [1000, 2000, 4000, 5000];
+
+export function createSaver(options: SaverOptions): Saver {
+  let revision = options.revision;
+  let edits = 0;
+  let savedEdits = 0;
+  let saving = false;
+  let stopped = false;
+  let failures = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function schedule(delay: number) {
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), delay);
+  }
+
+  async function flush() {
+    clearTimeout(timer);
+    if (saving || stopped) {
+      return;
+    }
+    const markdown = options.getMarkdown();
+    if (markdown === null) {
+      return;
+    }
+    saving = true;
+    const sentEdits = edits;
+    options.onState("saving");
+    let reply: SaveReply;
+    try {
+      reply = await options.send(markdown, revision);
+    } catch (error) {
+      saving = false;
+      if (stopped) {
+        return;
+      }
+      if (error instanceof SaveConflict) {
+        stopped = true;
+        options.onState("conflict");
+        return;
+      }
+      options.onState("error");
+      schedule(RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)]);
+      failures += 1;
+      return;
+    }
+    saving = false;
+    if (stopped) {
+      return;
+    }
+    failures = 0;
+    revision = reply.revision;
+    savedEdits = sentEdits;
+    options.onSaved(markdown, reply);
+    if (edits === savedEdits) {
+      options.onState("saved");
+    } else {
+      options.onState("saving");
+      schedule(SAVE_DELAY_MS);
+    }
+  }
+
+  return {
+    edited() {
+      edits += 1;
+      if (stopped || saving) {
+        return;
+      }
+      options.onState("saving");
+      schedule(SAVE_DELAY_MS);
+    },
+    retryNow() {
+      void flush();
+    },
+    hasUnsaved: () => edits !== savedEdits,
+    dispose() {
+      stopped = true;
+      clearTimeout(timer);
+    },
+  };
+}
