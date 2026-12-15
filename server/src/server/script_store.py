@@ -1,9 +1,22 @@
+import contextlib
+import errno
+import hashlib
+import os
 import re
+import tempfile
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 SCRIPT_FILE = "guion.md"
 UNTITLED = "Sin título"
+BACKUP_FOLDER = "backups"
+BACKUP_INTERVAL = timedelta(minutes=5)
+MAX_BACKUPS = 200
+_BACKUP_NAME = re.compile(r"guion-(\d{4}-\d{2}-\d{2}-\d{6})\.md")
+_BACKUP_STAMP = "%Y-%m-%d-%H%M%S"
 
 _PIECE_HEADING = re.compile(r"## ([0-9]+)(?:[ \t]+(.*?))?[ \t]*")
 _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
@@ -19,6 +32,22 @@ class ScriptUnreadable(Exception):
     pass
 
 
+class RevisionConflict(Exception):
+    pass
+
+
+class InvalidScriptText(Exception):
+    pass
+
+
+class ScriptNotWritable(Exception):
+    pass
+
+
+class DiskFull(ScriptNotWritable):
+    pass
+
+
 @dataclass(frozen=True)
 class Piece:
     id: str
@@ -29,6 +58,7 @@ class Piece:
 class Script:
     markdown: str
     pieces: list[Piece]
+    revision: str
 
 
 def _opens_code_block(fence: re.Match[str]) -> bool:
@@ -59,7 +89,11 @@ def derive_pieces(markdown: str) -> list[Piece]:
     return pieces
 
 
-def read_script(data_dir: Path, interview_id: str) -> Script:
+def _revision(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _locate(data_dir: Path, interview_id: str) -> tuple[Path, Path]:
     if not _INTERVIEW_ID.fullmatch(interview_id):
         raise InterviewNotFound(interview_id)
     root = data_dir.resolve()
@@ -69,12 +103,121 @@ def read_script(data_dir: Path, interview_id: str) -> Script:
     path = (folder / SCRIPT_FILE).resolve()
     if not path.is_relative_to(root):
         raise InterviewNotFound(interview_id)
+    return folder, path
+
+
+def _read_bytes(path: Path) -> bytes:
     if not path.exists():
-        return Script("", [])
+        return b""
     if not path.is_file():
         raise ScriptUnreadable("Script path is not a file")
     try:
-        markdown = path.read_text(encoding="utf-8-sig")
+        return path.read_bytes()
+    except OSError:
+        raise ScriptUnreadable("Script file could not be read") from None
+
+
+def _build_script(content: bytes) -> Script:
+    try:
+        markdown = content.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     except UnicodeDecodeError:
         raise ScriptUnreadable("Script file is not valid UTF-8") from None
-    return Script(markdown, derive_pieces(markdown))
+    return Script(markdown, derive_pieces(markdown), _revision(content))
+
+
+def read_script(data_dir: Path, interview_id: str) -> Script:
+    _, path = _locate(data_dir, interview_id)
+    with _lock_for(path):
+        content = _read_bytes(path)
+    return _build_script(content)
+
+
+_locks: dict[Path, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.Lock:
+    with _locks_guard:
+        return _locks.setdefault(path, threading.Lock())
+
+
+def _backup_time(name: str) -> datetime | None:
+    match = _BACKUP_NAME.fullmatch(name)
+    if match is None:
+        return None
+    try:
+        return datetime.strptime(match.group(1), _BACKUP_STAMP)
+    except ValueError:
+        return None
+
+
+def _backup_names(folder: Path) -> list[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(
+        entry.name
+        for entry in folder.iterdir()
+        if _backup_time(entry.name) is not None and entry.is_file()
+    )
+
+
+def _back_up(script_folder: Path, content: bytes, now: datetime) -> None:
+    folder = script_folder / BACKUP_FOLDER
+    names = _backup_names(folder)
+    if names:
+        last = _backup_time(names[-1])
+        if last is not None and abs(now - last) < BACKUP_INTERVAL:
+            return
+    folder.mkdir(exist_ok=True)
+    (folder / f"guion-{now.strftime(_BACKUP_STAMP)}.md").write_bytes(content)
+    for name in _backup_names(folder)[:-MAX_BACKUPS]:
+        with contextlib.suppress(OSError):
+            (folder / name).unlink()
+
+
+def _write_atomically(path: Path, content: bytes) -> None:
+    handle, temp_name = tempfile.mkstemp(
+        dir=path.parent, prefix=".guion-", suffix=".tmp"
+    )
+    temp = Path(temp_name)
+    try:
+        with os.fdopen(handle, "wb") as temp_file:
+            temp_file.write(content)
+            temp_file.flush()
+            os.fsync(temp_file.fileno())
+        os.replace(temp, path)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+
+
+def save_script(
+    data_dir: Path,
+    interview_id: str,
+    markdown: str,
+    revision: str,
+    now: Callable[[], datetime] = datetime.now,
+) -> Script:
+    folder, path = _locate(data_dir, interview_id)
+    text = markdown.replace("\r\n", "\n").replace("\r", "\n")
+    if text and not text.endswith("\n"):
+        text += "\n"
+    try:
+        content = text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidScriptText("Script text is not valid Unicode") from None
+    with _lock_for(path):
+        current = _read_bytes(path)
+        if content == current:
+            return _build_script(current)
+        if revision != _revision(current):
+            raise RevisionConflict(interview_id)
+        try:
+            if current:
+                _back_up(folder, current, now())
+            _write_atomically(path, content)
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                raise DiskFull("Disk is full") from None
+            raise ScriptNotWritable("Script could not be written") from None
+    return _build_script(content)
