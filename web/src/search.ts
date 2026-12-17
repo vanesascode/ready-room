@@ -2,8 +2,8 @@ import type { Piece } from "./script";
 
 export type SearchScope = "titles" | "titles+body";
 
-const PIECE_LINE = /^## ([0-9]+)(?:[ \t]+.*)?$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const PIECE_LINE = /^## ([0-9]+)(?:[ \t]+[^\n]*)?$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
 const LINE_PREFIX =
   /^ {0,3}(?:(?:>[ \t]?)+|#{1,6}[ \t]+|[-*+][ \t]+|\d+[.)][ \t]+)+/;
