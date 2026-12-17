@@ -419,9 +419,6 @@ body {
   display: block;
   height: 70vh;
 }
-.script-document [data-piece-number] {
-  display: none;
-}
 .script-document a {
   color: var(--lilac);
   text-decoration: underline;

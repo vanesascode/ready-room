@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { Editor } from "@tiptap/core";
-import Highlight from "@tiptap/extension-highlight";
-import { Markdown } from "@tiptap/markdown";
-import StarterKit from "@tiptap/starter-kit";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import { pieceMarks } from "./pieceMarks";
+import { editorExtensions } from "./editorExtensions";
+import { pieceGuard, type Rejection } from "./pieceGuard";
 import { pieceIdFromHref } from "./pieces";
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
-const emit = defineEmits<{ followLink: [id: string]; edited: [] }>();
+const emit = defineEmits<{
+  followLink: [id: string];
+  edited: [];
+  rejected: [kind: Rejection];
+}>();
 
 const element = ref<HTMLElement | null>(null);
 let editor: Editor | null = null;
@@ -18,13 +20,8 @@ onMounted(() => {
   editor = new Editor({
     element: element.value,
     extensions: [
-      StarterKit.configure({
-        link: { openOnClick: false },
-        trailingNode: false,
-      }),
-      Highlight,
-      Markdown,
-      pieceMarks(),
+      ...editorExtensions(),
+      pieceGuard((kind) => emit("rejected", kind)),
     ],
     content: props.markdown,
     contentType: "markdown",

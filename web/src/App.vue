@@ -9,6 +9,7 @@ import {
 } from "vue";
 
 import { fetchHealth } from "./health";
+import type { Rejection } from "./pieceGuard";
 import ScriptDocument from "./ScriptDocument.vue";
 import ScriptOutline from "./ScriptOutline.vue";
 import { pieceDomId, repeatedIds } from "./pieces";
@@ -30,6 +31,7 @@ const activeId = ref<string | null>(null);
 const openMs = ref<number | null>(null);
 const searchMs = ref<number | null>(null);
 const pieceNotFound = ref(false);
+const rejection = ref<Rejection | null>(null);
 const editing = ref(false);
 const saveState = ref<SaveState>("idle");
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
@@ -40,6 +42,12 @@ const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
   saved: "Guardado",
   error: "No se pudo guardar",
   conflict: "Guion desactualizado",
+};
+
+const rejectionMessages: Record<Rejection, string> = {
+  create: "No puedes empezar una línea así: las piezas se crean con «+ Pieza».",
+  change:
+    "Ese cambio rompería la pieza y no se ha hecho. Escribe solo el título.",
 };
 
 function reload() {
@@ -333,9 +341,28 @@ onMounted(() => {
         :markdown="script.markdown"
         :editable="editing"
         @follow-link="followLink"
-        @edited="saver?.edited()"
+        @edited="
+          rejection = null;
+          saver?.edited();
+        "
+        @rejected="rejection = $event"
       />
     </main>
+  </div>
+  <div
+    v-if="rejection"
+    data-testid="edit-rejected"
+    role="alert"
+    class="warning floating"
+  >
+    <span>{{ rejectionMessages[rejection] }}</span>
+    <button
+      type="button"
+      data-testid="edit-rejected-close"
+      @click="rejection = null"
+    >
+      Cerrar
+    </button>
   </div>
   <div
     v-if="pieceNotFound"

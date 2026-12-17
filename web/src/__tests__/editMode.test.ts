@@ -83,3 +83,45 @@ test("clicking a link while editing does not jump to the piece", async () => {
   await wrapper.get(".tiptap a").trigger("click");
   expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
 });
+
+type PieceEditor = {
+  commands: {
+    insertContent: (
+      content: string,
+      options: { contentType: string },
+    ) => boolean;
+  };
+  state: { tr: { insertText: (text: string, from: number) => unknown } };
+  view: { dispatch: (transaction: unknown) => void };
+};
+
+const pieceEditor = (wrapper: ReturnType<typeof mount>) =>
+  (wrapper.get(".tiptap").element as unknown as { editor: PieceEditor }).editor;
+
+async function tryToPastePiece(wrapper: ReturnType<typeof mount>) {
+  await wrapper.get("[data-testid=mode]").trigger("click");
+  pieceEditor(wrapper).commands.insertContent("## 7 Pegada\n\ntexto", {
+    contentType: "markdown",
+  });
+  await flushPromises();
+}
+
+test("pasting a piece says why it is not allowed, and the next valid edit clears the message", async () => {
+  const { wrapper } = await open();
+  await tryToPastePiece(wrapper);
+  expect(wrapper.get("[data-testid=edit-rejected]").text()).toContain(
+    "No puedes empezar una línea así",
+  );
+  expect(wrapper.findAll(".tiptap h2")).toHaveLength(1);
+  const editor = pieceEditor(wrapper);
+  editor.view.dispatch(editor.state.tr.insertText("!", 4));
+  await flushPromises();
+  expect(wrapper.find("[data-testid=edit-rejected]").exists()).toBe(false);
+});
+
+test("the message of a rejected edit has a button to close it", async () => {
+  const { wrapper } = await open();
+  await tryToPastePiece(wrapper);
+  await wrapper.get("[data-testid=edit-rejected-close]").trigger("click");
+  expect(wrapper.find("[data-testid=edit-rejected]").exists()).toBe(false);
+});

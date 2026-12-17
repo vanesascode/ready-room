@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { afterEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
+import { addPiece } from "../pieceOps";
 import ScriptDocument from "../ScriptDocument.vue";
 
 type Put = { revision: string; markdown: string };
@@ -87,7 +88,7 @@ test("nothing is shown or sent until the text changes", async () => {
 test("typing is saved one second later and the outline follows", async () => {
   const puts = stubServer(() => saved("r1"));
   const { wrapper, editor } = await openEditing();
-  editor.commands.insertContent("\n\n## 2 Nueva\n\nhola");
+  editor.view.dispatch(addPiece(editor.state, "1", "Nueva").transaction);
   await vi.advanceTimersByTimeAsync(0);
   expect(status(wrapper).text()).toBe("Guardando…");
   await vi.advanceTimersByTimeAsync(1000);
@@ -102,6 +103,7 @@ test("a failed save keeps the text, says so and retries until it works", async (
   let failing = true;
   const puts = stubServer(() => (failing ? new Error("down") : saved("r1")));
   const { wrapper, editor } = await openEditing();
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("importante");
   await vi.advanceTimersByTimeAsync(1000);
   expect(status(wrapper).text()).toBe("No se pudo guardar");
@@ -116,6 +118,7 @@ test("a failed save keeps the text, says so and retries until it works", async (
 test("an old revision is reported and the text stays on screen", async () => {
   const puts = stubServer(() => ({ status: 409 }));
   const { wrapper, editor } = await openEditing();
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("mi texto");
   await vi.advanceTimersByTimeAsync(1000);
   expect(status(wrapper).text()).toBe("Guion desactualizado");
@@ -128,6 +131,7 @@ test("the error banner offers to retry now", async () => {
   let failing = true;
   const puts = stubServer(() => (failing ? new Error("down") : saved("r1")));
   const { wrapper, editor } = await openEditing();
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("importante");
   await vi.advanceTimersByTimeAsync(1000);
   expect(wrapper.get("[data-testid=save-banner]").text()).toContain(
@@ -146,6 +150,7 @@ test("the old-tab banner offers to reload and does not touch the text", async ()
   const reload = vi.fn();
   vi.stubGlobal("location", { ...window.location, reload });
   const { wrapper, editor } = await openEditing();
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("mi texto");
   await vi.advanceTimersByTimeAsync(1000);
   expect(wrapper.get("[data-testid=save-conflict]").text()).toContain(
@@ -169,6 +174,7 @@ test("the browser warns before closing only while there is unsaved text", async 
     return event.defaultPrevented;
   };
   expect(leave()).toBe(false);
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("a medias");
   await vi.advanceTimersByTimeAsync(0);
   expect(leave()).toBe(true);
@@ -179,6 +185,7 @@ test("the browser warns before closing only while there is unsaved text", async 
 test("text typed in editing mode is saved even if reading mode is chosen before the wait ends", async () => {
   const puts = stubServer(() => saved("r1"));
   const { wrapper, editor } = await openEditing();
+  editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("pendiente");
   await wrapper.get("[data-testid=mode]").trigger("click");
   await vi.advanceTimersByTimeAsync(1000);
