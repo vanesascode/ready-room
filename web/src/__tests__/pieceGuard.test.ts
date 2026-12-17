@@ -443,3 +443,17 @@ test("text typed as ## in a paragraph stays plain text, with no message, after s
   expect(reopened.state.doc.lastChild?.type.name).toBe("paragraph");
   expect(reopened.state.doc.lastChild?.textContent).toBe("## sdf");
 });
+
+test("dropping a dragged outline item on the text writes nothing", () => {
+  const { editor } = open();
+  const before = editor.getMarkdown();
+  const event = new Event("drop") as DragEvent;
+  Object.defineProperty(event, "dataTransfer", {
+    value: { types: ["application/x-piece-id"], getData: () => "2" },
+  });
+  const handled = editor.view.someProp("handleDrop", (handle) =>
+    handle(editor.view, event, editor.state.doc.slice(0, 0), false),
+  );
+  expect(handled).toBe(true);
+  expect(editor.getMarkdown()).toBe(before);
+});

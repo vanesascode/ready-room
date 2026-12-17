@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/core";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { editorExtensions } from "./editorExtensions";
-import { pieceGuard, type Rejection } from "./pieceGuard";
+import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
 import {
   addPiece,
   deletePiece,
@@ -19,6 +19,7 @@ const emit = defineEmits<{
   followLink: [id: string];
   edited: [];
   rejected: [kind: Rejection];
+  mergeAsk: [id: string, title: string, links: number];
 }>();
 
 const element = ref<HTMLElement | null>(null);
@@ -30,7 +31,10 @@ onMounted(() => {
     element: element.value,
     extensions: [
       ...editorExtensions(),
-      pieceGuard((kind) => emit("rejected", kind)),
+      pieceGuard(
+        (kind) => emit("rejected", kind),
+        (id, title, links) => emit("mergeAsk", id, title, links),
+      ),
     ],
     content: props.markdown,
     contentType: "markdown",
@@ -55,7 +59,11 @@ defineExpose({
       editor.state,
       afterId,
       title,
-      cursorPlaced ? editor.state.selection.from : undefined,
+      cursorPlaced
+        ? editor.state.selection.empty
+          ? editor.state.selection.from
+          : editor.state.selection.to
+        : undefined,
     );
     editor.view.dispatch(added.transaction);
     editor.view.focus();
@@ -90,6 +98,25 @@ defineExpose({
     }
     editor.view.dispatch(transaction);
     return true;
+  },
+  confirmMerge(id: string) {
+    editor?.view.dispatch(editor.state.tr.setMeta(MERGE_META, id));
+  },
+  restoreTitle(id: string, title: string) {
+    if (!editor) {
+      return;
+    }
+    let at = -1;
+    editor.state.doc.forEach((node, start) => {
+      if (at === -1 && node.attrs.pieceId === id) {
+        at = start;
+      }
+    });
+    if (at === -1) {
+      return;
+    }
+    editor.view.dispatch(editor.state.tr.insertText(title, at + 1));
+    editor.view.focus();
   },
   removePiece(id: string): string | null {
     if (!editor) {

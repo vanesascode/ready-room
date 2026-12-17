@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 
 import { dropBeforeId, dropPosition, type DropPosition } from "./outlineDrag";
 import { scrollTopToReveal } from "./outlineScroll";
-import { pieceDomId, PREAMBLE_ID } from "./pieces";
+import { PIECE_DRAG_TYPE, pieceDomId, PREAMBLE_ID } from "./pieces";
 import type { Piece } from "./script";
 
 const props = defineProps<{
@@ -53,6 +53,10 @@ watch(
     const id = refocusId;
     refocusId = null;
     await nextTick();
+    const active = document.activeElement;
+    if (active && active !== document.body && !nav.value?.contains(active)) {
+      return;
+    }
     nav.value?.querySelector<HTMLElement>(`[data-piece-id="${id}"]`)?.focus();
   },
 );
@@ -67,7 +71,8 @@ function onDragStart(event: DragEvent, id: string) {
     return;
   }
   draggingId.value = id;
-  event.dataTransfer?.setData("text/plain", id);
+  event.dataTransfer?.clearData();
+  event.dataTransfer?.setData(PIECE_DRAG_TYPE, id);
 }
 
 function onDragOver(event: DragEvent, index: number) {

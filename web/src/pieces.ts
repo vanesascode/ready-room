@@ -22,3 +22,5 @@ export function repeatedIds(pieces: Piece[]): string[] {
   }
   return [...repeated];
 }
+
+export const PIECE_DRAG_TYPE = "application/x-piece-id";

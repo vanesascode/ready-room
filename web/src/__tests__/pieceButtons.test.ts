@@ -79,6 +79,8 @@ const headings = (wrapper: ReturnType<typeof mount>) =>
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 
 afterEach(() => {
@@ -339,4 +341,139 @@ test("«+ Pieza» with «Inicio» open adds the piece before the first one", asy
   expect(puts[0].markdown.indexOf("Texto suelto.")).toBeLessThan(
     puts[0].markdown.indexOf("## 2 Nueva pieza"),
   );
+});
+
+test("pressing «+ Pieza» twice in a row puts the second piece below the first", async () => {
+  const { wrapper, editor } = await open();
+  await startEditing(wrapper);
+  placeCursor(editor(), "Uno", 3);
+  await wrapper.get("[data-testid=add-piece]").trigger("click");
+  await flushPromises();
+  const title = editor().state.selection;
+  expect(title.empty).toBe(false);
+  const { doc, tr } = editor().state;
+  editor().view.dispatch(
+    tr.setSelection(TextSelection.create(doc, title.from)),
+  );
+  editor().view.dispatch(
+    editor().state.tr.setSelection(
+      TextSelection.create(doc, title.from, title.to),
+    ),
+  );
+  await wrapper.get("[data-testid=add-piece]").trigger("click");
+  await flushPromises();
+  const ids = [
+    ...editor()
+      .getMarkdown()
+      .matchAll(/^## (\d+)/gm),
+  ].map((match) => match[1]);
+  expect(ids).toEqual(["1", "4", "5", "2", "3"]);
+});
+
+function emptyTitleAndLeave(editor: Editor, title: string) {
+  let from = -1;
+  editor.state.doc.descendants((node, pos) => {
+    if (
+      from === -1 &&
+      node.type.name === "heading" &&
+      node.textContent === title
+    ) {
+      from = pos + 1;
+    }
+  });
+  editor.view.dispatch(
+    editor.state.tr.setSelection(
+      TextSelection.create(editor.state.doc, from + title.length),
+    ),
+  );
+  for (let at = from + title.length; at > from; at -= 1) {
+    editor.view.dispatch(editor.state.tr.delete(at - 1, at));
+  }
+  placeCursor(editor, "Texto tres");
+}
+
+test("emptying the title of a linked piece asks before removing it, and nothing changes meanwhile", async () => {
+  const { wrapper, editor } = await open();
+  await startEditing(wrapper);
+  emptyTitleAndLeave(editor(), "Dos");
+  await flushPromises();
+  const dialog = wrapper.get("[data-testid=confirm-dialog]");
+  expect(dialog.text()).toContain("¿Quitar el título «Dos»?");
+  expect(dialog.text()).toContain("1 pieza la enlaza");
+  expect(
+    editor()
+      .getMarkdown()
+      .match(/^## \d+/gm),
+  ).toHaveLength(3);
+});
+
+test("cancelling gives the title back", async () => {
+  const { wrapper, editor } = await open();
+  await startEditing(wrapper);
+  emptyTitleAndLeave(editor(), "Dos");
+  await flushPromises();
+  await wrapper.get("[data-testid=confirm-cancel]").trigger("click");
+  await flushPromises();
+  expect(headings(wrapper)).toEqual(["Uno", "Dos", "Tres"]);
+  expect(wrapper.find("[data-testid=confirm-dialog]").exists()).toBe(false);
+});
+
+test("confirming merges the piece into the one above and saves with a dated backup", async () => {
+  const { wrapper, editor, puts } = await open();
+  await startEditing(wrapper);
+  emptyTitleAndLeave(editor(), "Dos");
+  await flushPromises();
+  await wrapper.get("[data-testid=confirm-accept]").trigger("click");
+  await flushPromises();
+  expect(headings(wrapper)).toEqual(["Uno", "Tres"]);
+  expect(puts.at(-1)?.backup).toBe(true);
+  expect(puts.at(-1)?.markdown).toContain("Texto dos.");
+});
+
+test("a piece nobody links to is still merged without asking", async () => {
+  const { wrapper, editor } = await open();
+  await startEditing(wrapper);
+  emptyTitleAndLeave(editor(), "Tres");
+  await flushPromises();
+  expect(wrapper.find("[data-testid=confirm-dialog]").exists()).toBe(false);
+  expect(headings(wrapper)).toEqual(["Uno", "Dos"]);
+});
+
+test("while the dialog is open the rest of the page is inert, Escape works from anywhere and the focus goes back to the button", async () => {
+  const { wrapper } = await open();
+  await startEditing(wrapper);
+  const button = wrapper.get("[data-testid=delete-piece]")
+    .element as HTMLElement;
+  button.focus();
+  await wrapper.get("[data-testid=delete-piece]").trigger("click");
+  const outline = document.querySelector("nav");
+  expect(
+    outline?.closest("[inert]") ?? outline?.hasAttribute("inert"),
+  ).toBeTruthy();
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  await flushPromises();
+  expect(wrapper.find("[data-testid=confirm-dialog]").exists()).toBe(false);
+  expect(document.querySelector("[inert]")).toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+test("when the server does not answer, a clear message is shown and the piece buttons are disabled", async () => {
+  const { wrapper, editor } = await open({ fail: () => true });
+  await startEditing(wrapper);
+  editor().view.dispatch(editor().state.tr.insertText("!", 4));
+  await vi.waitFor(
+    () => expect(wrapper.find("[data-testid=save-banner]").exists()).toBe(true),
+    { timeout: 4000 },
+  );
+  expect(wrapper.get("[data-testid=save-banner]").text()).toContain(
+    "el servidor no responde",
+  );
+  expect(
+    wrapper.get("[data-testid=add-piece]").attributes("disabled"),
+  ).toBeDefined();
+  expect(
+    wrapper.get("[data-testid=delete-piece]").attributes("disabled"),
+  ).toBeDefined();
 });

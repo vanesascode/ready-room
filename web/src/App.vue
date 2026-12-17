@@ -37,6 +37,9 @@ const notice = ref<string | null>(null);
 const pendingDelete = ref<{ id: string; title: string; links: number } | null>(
   null,
 );
+const pendingMerge = ref<{ id: string; title: string; links: number } | null>(
+  null,
+);
 const editing = ref(false);
 const saveState = ref<SaveState>("idle");
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
@@ -50,7 +53,10 @@ const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
 };
 
 const canEditPieces = computed(
-  () => editing.value && saveState.value !== "conflict",
+  () =>
+    editing.value &&
+    saveState.value !== "conflict" &&
+    saveState.value !== "error",
 );
 
 const deleteMessage = computed(() => {
@@ -60,6 +66,12 @@ const deleteMessage = computed(() => {
   }
   const count = links === 1 ? "1 pieza" : `${links} piezas`;
   return `Está enlazada desde ${count}. Los enlaces quedarán rotos. ¿Borrarla?`;
+});
+
+const mergeMessage = computed(() => {
+  const links = pendingMerge.value?.links ?? 0;
+  const count = links === 1 ? "1 pieza" : `${links} piezas`;
+  return `Si quitas el título, el texto de la pieza pasa a la pieza de arriba y no se pierde. Pero otras ${count === "1 pieza" ? "1 pieza la enlaza" : count.replace("piezas", "piezas la enlazan")}: esos enlaces quedarán rotos. ¿Quitar el título?`;
 });
 
 const rejectionMessages: Record<Rejection, string> = {
@@ -271,6 +283,35 @@ async function deleteConfirmed() {
   await saver.saveNow(true);
 }
 
+function askToMerge(id: string, title: string, links: number) {
+  pendingMerge.value = { id, title, links };
+}
+
+function cancelMerge() {
+  const target = pendingMerge.value;
+  pendingMerge.value = null;
+  if (target) {
+    scriptDocument.value?.restoreTitle(target.id, target.title);
+  }
+}
+
+async function mergeConfirmed() {
+  const target = pendingMerge.value;
+  if (!target || !saver) {
+    return;
+  }
+  await saver.saveNow();
+  if (saver.hasUnsaved()) {
+    cancelMerge();
+    notice.value =
+      "No se ha quitado nada: antes hay que guardar el guion y no se ha podido. Tu texto sigue aquí.";
+    return;
+  }
+  pendingMerge.value = null;
+  scriptDocument.value?.confirmMerge(target.id);
+  await saver.saveNow(true);
+}
+
 function goToPiece(id: string) {
   const started = performance.now();
   scriptDocument.value?.forgetCursor();
@@ -380,7 +421,10 @@ onMounted(() => {
     data-testid="save-banner"
     role="alert"
   >
-    <span>No se pudo guardar. Tu texto sigue aquí; reintentando.</span>
+    <span>
+      No se puede guardar: el servidor no responde. Lo que escribas ahora no
+      queda guardado hasta que vuelva. Tu texto sigue aquí; reintentando.
+    </span>
     <button type="button" data-testid="save-retry" @click="saver?.retryNow()">
       Reintentar
     </button>
@@ -478,6 +522,7 @@ onMounted(() => {
           saver?.edited();
         "
         @rejected="rejection = $event"
+        @merge-ask="askToMerge"
       />
     </main>
   </div>
@@ -510,6 +555,15 @@ onMounted(() => {
     cancel-label="Cancelar"
     @confirm="deleteConfirmed"
     @cancel="pendingDelete = null"
+  />
+  <ConfirmDialog
+    v-if="pendingMerge"
+    :title="`¿Quitar el título «${pendingMerge.title}»?`"
+    :message="mergeMessage"
+    confirm-label="Quitar título"
+    cancel-label="Recuperar título"
+    @confirm="mergeConfirmed"
+    @cancel="cancelMerge"
   />
   <div
     v-if="pieceNotFound"

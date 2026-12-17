@@ -2,13 +2,14 @@ import { Extension } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state";
 
-import { listPieces, PIECE_ACTION } from "./pieceOps";
-import { PIECE_HEADING } from "./pieces";
+import { listPieces, PIECE_ACTION, piecesLinkingTo } from "./pieceOps";
+import { PIECE_DRAG_TYPE, PIECE_HEADING } from "./pieces";
 
 export type Rejection = "create" | "change";
 
 const HISTORY_META = "history$";
 const BLUR_META = "pieceBlur";
+export const MERGE_META = "pieceMerge";
 const emptiedKey = new PluginKey<Set<string>>("pieceEmptied");
 
 type Shape = {
@@ -61,7 +62,12 @@ function shapeOf(doc: ProseNode): Shape {
   };
 }
 
-export function pieceGuard(onReject: (kind: Rejection) => void) {
+export function pieceGuard(
+  onReject: (kind: Rejection) => void,
+  onMergeAsk: (id: string, title: string, links: number) => void = () => {},
+) {
+  const asked = new Set<string>();
+  const titles = new Map<string, string>();
   return Extension.create({
     name: "pieceGuard",
     priority: 1000,
@@ -70,7 +76,15 @@ export function pieceGuard(onReject: (kind: Rejection) => void) {
         new Plugin({
           key: emptiedKey,
           state: {
-            init: () => new Set<string>(),
+            init: (_config, state) => {
+              state.doc.forEach((node) => {
+                const id = node.attrs.pieceId as string | undefined;
+                if (id && node.content.size > 0) {
+                  titles.set(id, node.textContent);
+                }
+              });
+              return new Set<string>();
+            },
             apply(transaction, pending, oldState, newState) {
               const now = filledTitles(newState.doc);
               const next = new Set(
@@ -92,6 +106,11 @@ export function pieceGuard(onReject: (kind: Rejection) => void) {
             },
           },
           props: {
+            handleDrop(_view, event) {
+              return (
+                event.dataTransfer?.types.includes(PIECE_DRAG_TYPE) ?? false
+              );
+            },
             handleDOMEvents: {
               blur(view) {
                 view.dispatch(view.state.tr.setMeta(BLUR_META, true));
@@ -101,9 +120,28 @@ export function pieceGuard(onReject: (kind: Rejection) => void) {
           },
           appendTransaction(transactions, _oldState, newState) {
             const pending = emptiedKey.getState(newState);
+            const caret = newState.selection;
+            newState.doc.forEach((node, start) => {
+              const id = node.attrs.pieceId as string | undefined;
+              const inside =
+                caret.from >= start && caret.to <= start + node.nodeSize;
+              if (id && node.content.size > 0 && (!inside || !titles.has(id))) {
+                titles.set(id, node.textContent);
+              }
+            });
+            for (const id of asked) {
+              if (!pending?.has(id)) {
+                asked.delete(id);
+              }
+            }
             if (!pending || pending.size === 0) {
               return null;
             }
+            const approved = new Set(
+              transactions
+                .map((transaction) => transaction.getMeta(MERGE_META))
+                .filter((id): id is string => typeof id === "string"),
+            );
             const left = transactions.some((transaction) =>
               transaction.getMeta(BLUR_META),
             );
@@ -115,12 +153,20 @@ export function pieceGuard(onReject: (kind: Rejection) => void) {
               const end = start + node.nodeSize;
               const inside = from >= start && to <= end;
               if (
-                id &&
-                pieceCount > 1 &&
-                pending.has(id) &&
-                (left || !inside)
+                !id ||
+                pieceCount <= 1 ||
+                !pending.has(id) ||
+                !(approved.has(id) || left || !inside)
               ) {
+                return;
+              }
+              const links = piecesLinkingTo(newState.doc, id);
+              if (links === 0 || approved.has(id)) {
                 spans.push({ from: start, to: end });
+              } else if (!asked.has(id)) {
+                asked.add(id);
+                const title = titles.get(id) ?? "";
+                queueMicrotask(() => onMergeAsk(id, title, links));
               }
             });
             if (spans.length === 0) {

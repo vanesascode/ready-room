@@ -78,6 +78,7 @@ const titles = (wrapper: ReturnType<typeof mount>) =>
 
 const dataTransfer = () => ({
   setData: vi.fn(),
+  clearData: vi.fn(),
   getData: () => "",
   effectAllowed: "",
   dropEffect: "",

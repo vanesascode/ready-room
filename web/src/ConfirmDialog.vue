@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
 defineProps<{
   title: string;
@@ -12,7 +12,28 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
 const cancelButton = ref<HTMLButtonElement | null>(null);
 const confirmButton = ref<HTMLButtonElement | null>(null);
 
-onMounted(() => cancelButton.value?.focus());
+const backdrop = ref<HTMLElement | null>(null);
+const opener = document.activeElement as HTMLElement | null;
+const inerted: Element[] = [];
+
+onMounted(() => {
+  cancelButton.value?.focus();
+  document.addEventListener("keydown", onKeydown);
+  for (const sibling of backdrop.value?.parentElement?.children ?? []) {
+    if (sibling !== backdrop.value && !sibling.hasAttribute("inert")) {
+      sibling.setAttribute("inert", "");
+      inerted.push(sibling);
+    }
+  }
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", onKeydown);
+  inerted.forEach((element) => element.removeAttribute("inert"));
+  if (opener?.isConnected) {
+    opener.focus();
+  }
+});
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -35,7 +56,7 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="dialog-backdrop" @keydown="onKeydown">
+  <div ref="backdrop" class="dialog-backdrop">
     <div
       class="dialog"
       role="dialog"
