@@ -111,3 +111,19 @@ def test_repeating_a_put_that_already_went_through_answers_ok(tmp_path: Path) ->
     again = client.put(PATH, json=body)
     assert again.status_code == 200
     assert again.json()["revision"] == first.json()["revision"]
+
+
+def test_the_backup_flag_forces_a_dated_copy_of_the_previous_text(
+    tmp_path: Path,
+) -> None:
+    client = make_client(tmp_path)
+    revision = client.get(PATH).json()["revision"]
+    first = client.put(
+        PATH, json={"revision": revision, "markdown": "## 1 Uno\n\nA"}
+    ).json()
+    client.put(
+        PATH,
+        json={"revision": first["revision"], "markdown": "## 1 Uno\n", "backup": True},
+    )
+    copies = sorted((tmp_path / "demo" / "backups").iterdir())
+    assert b"## 1 Uno\n\nA\n" in [copy.read_bytes() for copy in copies]

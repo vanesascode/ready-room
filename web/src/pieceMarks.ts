@@ -19,11 +19,13 @@ export function pieceMarks() {
                 if (node.type.name !== "heading" || !id) {
                   return;
                 }
+                const attributes: Record<string, string> = {};
                 if (!seen.has(id)) {
+                  attributes.id = pieceDomId(id);
+                }
+                if (Object.keys(attributes).length > 0) {
                   marks.push(
-                    Decoration.node(pos, pos + node.nodeSize, {
-                      id: pieceDomId(id),
-                    }),
+                    Decoration.node(pos, pos + node.nodeSize, attributes),
                   );
                 }
                 seen.add(id);

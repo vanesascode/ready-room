@@ -210,3 +210,87 @@ test("text before the first piece stays where it is when the first piece moves",
   expect(editor.getMarkdown().startsWith("Notas sueltas.")).toBe(true);
   expect(ids(editor)).toEqual(["2", "1"]);
 });
+
+function positionOf(editor: Editor, text: string, offset = 0): number {
+  let found = -1;
+  editor.state.doc.descendants((node, pos) => {
+    if (found === -1 && node.isText && node.text?.includes(text)) {
+      found = pos + (node.text.indexOf(text) ?? 0) + offset;
+    }
+  });
+  return found;
+}
+
+test("with the cursor at the start of a title, the new piece goes above that piece", () => {
+  const editor = open(SCRIPT);
+  const cursor = positionOf(editor, "Apertura");
+  editor.view.dispatch(
+    addPiece(editor.state, "1", "Nueva pieza", cursor).transaction,
+  );
+  expect(titles(editor)).toEqual([
+    "Nueva pieza",
+    "Apertura",
+    "Producto",
+    "Cierre",
+  ]);
+  expect(ids(editor)).toEqual(["4", "1", "2", "3"]);
+  const markdown = editor.getMarkdown();
+  expect(markdown.indexOf("## 4 Nueva pieza")).toBeLessThan(
+    markdown.indexOf("## 1 Apertura"),
+  );
+  expect(markdown).toContain("[la tres](#3)");
+});
+
+test("with the cursor in the middle of a body, the text below it moves to the new piece", () => {
+  const editor = open(
+    "## 1 Uno\n\nPrimero.\n\nSegundo.\n\n## 2 Dos\n\nTexto dos.\n",
+  );
+  const cursor = positionOf(editor, "Primero.", 3);
+  editor.view.dispatch(
+    addPiece(editor.state, "1", "Nueva pieza", cursor).transaction,
+  );
+  expect(ids(editor)).toEqual(["1", "3", "2"]);
+  const markdown = editor.getMarkdown();
+  expect(markdown).toBe(
+    "## 1 Uno\n\nPrimero.\n\n## 3 Nueva pieza\n\nSegundo.\n\n## 2 Dos\n\nTexto dos.",
+  );
+});
+
+test("the cursor decides the piece, even if another one is given as open", () => {
+  const editor = open(SCRIPT);
+  const cursor = positionOf(editor, "Texto del producto.", 2);
+  editor.view.dispatch(
+    addPiece(editor.state, "1", "Nueva pieza", cursor).transaction,
+  );
+  expect(ids(editor)).toEqual(["1", "2", "4", "3"]);
+});
+
+test("a cursor in the middle of a title puts the new piece after the whole piece", () => {
+  const editor = open(SCRIPT);
+  const cursor = positionOf(editor, "Producto", 3);
+  editor.view.dispatch(
+    addPiece(editor.state, "2", "Nueva pieza", cursor).transaction,
+  );
+  expect(ids(editor)).toEqual(["1", "2", "4", "3"]);
+});
+
+test("with the text before the first piece open, the new piece goes right before the first piece", () => {
+  const editor = open("Texto suelto.\n\n## 1 Uno\n\ncuerpo\n");
+  editor.view.dispatch(
+    addPiece(editor.state, "inicio", "Nueva pieza").transaction,
+  );
+  expect(editor.getMarkdown()).toBe(
+    "Texto suelto.\n\n## 2 Nueva pieza\n\n## 1 Uno\n\ncuerpo",
+  );
+});
+
+test("with the cursor in the text before the first piece, the text below the cursor goes to the new piece", () => {
+  const editor = open("Primero.\n\nSegundo.\n\n## 1 Uno\n\ncuerpo\n");
+  const cursor = positionOf(editor, "Primero.", 3);
+  editor.view.dispatch(
+    addPiece(editor.state, "1", "Nueva pieza", cursor).transaction,
+  );
+  expect(editor.getMarkdown()).toBe(
+    "Primero.\n\n## 2 Nueva pieza\n\nSegundo.\n\n## 1 Uno\n\ncuerpo",
+  );
+});

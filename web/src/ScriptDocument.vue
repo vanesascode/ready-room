@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { editorExtensions } from "./editorExtensions";
 import { pieceGuard, type Rejection } from "./pieceGuard";
+import { addPiece, deletePiece, listPieces, piecesLinkingTo } from "./pieceOps";
 import { pieceIdFromHref } from "./pieces";
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
@@ -15,6 +16,7 @@ const emit = defineEmits<{
 
 const element = ref<HTMLElement | null>(null);
 let editor: Editor | null = null;
+let cursorPlaced = false;
 
 onMounted(() => {
   editor = new Editor({
@@ -27,10 +29,57 @@ onMounted(() => {
     contentType: "markdown",
     editable: props.editable,
     onUpdate: () => emit("edited"),
+    onSelectionUpdate: () => {
+      cursorPlaced = true;
+    },
   });
 });
 
-defineExpose({ getMarkdown: () => editor?.getMarkdown() ?? null });
+defineExpose({
+  getMarkdown: () => editor?.getMarkdown() ?? null,
+  forgetCursor() {
+    cursorPlaced = false;
+  },
+  addPiece(afterId: string | null, title: string): string | null {
+    if (!editor) {
+      return null;
+    }
+    const added = addPiece(
+      editor.state,
+      afterId,
+      title,
+      cursorPlaced ? editor.state.selection.from : undefined,
+    );
+    editor.view.dispatch(added.transaction);
+    editor.view.focus();
+    return added.id;
+  },
+  pieceInfo(id: string) {
+    if (!editor) {
+      return null;
+    }
+    const pieces = listPieces(editor.state.doc);
+    const piece = pieces.find((candidate) => candidate.id === id);
+    return piece
+      ? {
+          title: piece.title,
+          links: piecesLinkingTo(editor.state.doc, id),
+          pieces: pieces.length,
+        }
+      : null;
+  },
+  removePiece(id: string): string | null {
+    if (!editor) {
+      return null;
+    }
+    const removed = deletePiece(editor.state, id);
+    if (!removed) {
+      return null;
+    }
+    editor.view.dispatch(removed.transaction);
+    return removed.openId;
+  },
+});
 
 watch(
   () => props.editable,

@@ -260,6 +260,80 @@ body {
   outline-offset: 2px;
 }
 
+.search .mode:disabled,
+.add-piece:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.search .mode.danger {
+  background: var(--salmon);
+}
+.add-piece {
+  flex: none;
+  margin: 8px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  font: 500 15px/1 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+.add-piece:focus-visible,
+.dialog button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 60px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.dialog {
+  width: min(420px, 92vw);
+  padding: 12px 16px 16px;
+  border: 1px solid var(--orange);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.dialog h2 {
+  margin: 0 0 6px;
+  font: 500 22px/1.1 var(--head);
+  text-transform: uppercase;
+  color: var(--orange);
+}
+.dialog p {
+  margin: 0 0 12px;
+  color: var(--text);
+}
+.dialog .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dialog button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 17px;
+  font: 500 15px/1 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-primary);
+  background: var(--blue);
+  cursor: pointer;
+}
+.dialog button.danger {
+  background: var(--salmon);
+}
+
 .workspace {
   flex: 1;
   display: flex;

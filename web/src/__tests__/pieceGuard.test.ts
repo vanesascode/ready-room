@@ -91,15 +91,102 @@ test("anything typed at the start of a title can be erased again", () => {
   expect(rejected).not.toHaveBeenCalled();
 });
 
-test("the whole title can be erased and written again, and the piece keeps its number", () => {
+test("erasing the whole title keeps the piece while the cursor is in it, and merges it into the piece above when the cursor leaves", () => {
+  const { editor, rejected } = open();
+  selectTitle(editor, 1);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  expect(ids(editor)).toEqual(["1", "2"]);
+  expect(titles(editor)).toEqual(["Uno", ""]);
+  place(editor, "Texto dos.");
+  expect(ids(editor)).toEqual(["1"]);
+  expect(editor.getMarkdown()).toBe("## 1 Uno\n\nTexto uno.\n\nTexto dos.");
+  expect(rejected).not.toHaveBeenCalled();
+});
+
+test("a title erased and typed again before leaving it is just renamed", () => {
+  const { editor } = open();
+  selectTitle(editor, 1);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  editor.view.dispatch(editor.state.tr.insertText("Producto"));
+  place(editor, "Texto dos.");
+  expect(ids(editor)).toEqual(["1", "2"]);
+  expect(titles(editor)).toEqual(["Uno", "Producto"]);
+});
+
+test("a piece just added can have its title erased and replaced without disappearing", () => {
+  const { editor } = open();
+  editor.view.dispatch(addPiece(editor.state, "1", "Nueva pieza").transaction);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  editor.view.dispatch(editor.state.tr.insertText("Cierre"));
+  place(editor, "Texto dos.");
+  expect(titles(editor)).toEqual(["Uno", "Cierre", "Dos"]);
+});
+
+test("leaving the editor with an empty title merges the piece too", () => {
+  const { editor } = open();
+  selectTitle(editor, 1);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  editor.view.dom.dispatchEvent(new FocusEvent("blur"));
+  expect(ids(editor)).toEqual(["1"]);
+});
+
+test("the merge can be undone and brings back the piece with its title and number", () => {
+  const { editor } = open();
+  selectTitle(editor, 1);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  place(editor, "Texto dos.");
+  expect(ids(editor)).toEqual(["1"]);
+  editor.commands.undo();
+  expect(ids(editor)).toEqual(["1", "2"]);
+  expect(titles(editor)).toEqual(["Uno", "Dos"]);
+});
+
+test("erasing the title letter by letter merges once the cursor leaves", () => {
+  const { editor } = open();
+  place(editor, "Dos", 3);
+  for (let i = 0; i < 3; i += 1) {
+    const { from } = editor.state.selection;
+    editor.view.dispatch(editor.state.tr.delete(from - 1, from));
+  }
+  expect(ids(editor)).toEqual(["1", "2"]);
+  place(editor, "Texto uno.");
+  expect(ids(editor)).toEqual(["1"]);
+  expect(editor.getMarkdown()).toContain("Texto uno.\n\nTexto dos.");
+});
+
+test("the first piece disappears too when its title is erased: its text stays at the top, outside any piece", () => {
   const { editor, rejected } = open();
   selectTitle(editor, 0);
   editor.view.dispatch(editor.state.tr.deleteSelection());
-  expect(titles(editor)).toEqual(["", "Dos"]);
+  place(editor, "Texto uno.");
+  expect(ids(editor)).toEqual(["2"]);
+  expect(editor.getMarkdown()).toBe("Texto uno.\n\n## 2 Dos\n\nTexto dos.");
+  expect(rejected).not.toHaveBeenCalled();
+});
+
+test("erasing the first title can be undone", () => {
+  const { editor } = open();
+  selectTitle(editor, 0);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  place(editor, "Texto uno.");
+  editor.commands.undo();
   expect(ids(editor)).toEqual(["1", "2"]);
-  expect(editor.getMarkdown()).toContain("## 1\n");
-  editor.view.dispatch(editor.state.tr.insertText("Apertura"));
-  expect(editor.getMarkdown()).toContain("## 1 Apertura");
+  expect(titles(editor)).toEqual(["Uno", "Dos"]);
+});
+
+test("the only piece keeps its empty title: there is nothing to merge it with", () => {
+  const { editor } = open("## 1 Uno\n\ntexto\n");
+  selectTitle(editor, 0);
+  editor.view.dispatch(editor.state.tr.deleteSelection());
+  place(editor, "texto");
+  expect(ids(editor)).toEqual(["1"]);
+});
+
+test("replacing the whole title by typing renames it and does not merge", () => {
+  const { editor, rejected } = open();
+  selectTitle(editor, 1);
+  editor.view.dispatch(editor.state.tr.insertText("Producto"));
+  expect(titles(editor)).toEqual(["Uno", "Producto"]);
   expect(rejected).not.toHaveBeenCalled();
 });
 
@@ -137,10 +224,17 @@ test("Backspace at the start of a title would merge two pieces: nothing happens,
   expect(rejected).not.toHaveBeenCalled();
 });
 
-test("Backspace in an empty title does not remove the piece, without a message", () => {
-  const { editor, rejected } = open();
-  selectTitle(editor, 1);
-  editor.view.dispatch(editor.state.tr.deleteSelection());
+test("a piece that already has an empty title in the file is kept, and Backspace in it does not remove it", () => {
+  const { editor, rejected } = open("## 1 Uno\n\ntexto\n\n## 2\n\ntexto dos\n");
+  expect(ids(editor)).toEqual(["1", "2"]);
+  place(editor, "texto dos");
+  editor.commands.focus();
+  const { $from } = editor.state.selection;
+  editor.view.dispatch(
+    editor.state.tr.setSelection(
+      TextSelection.create(editor.state.doc, $from.before() - 1),
+    ),
+  );
   press(editor, "Backspace");
   expect(ids(editor)).toEqual(["1", "2"]);
   expect(rejected).not.toHaveBeenCalled();

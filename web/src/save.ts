@@ -6,7 +6,11 @@ export type SaveReply = { revision: string; pieces: Piece[] };
 export class SaveConflict extends Error {}
 
 type SaverOptions = {
-  send: (markdown: string, revision: string) => Promise<SaveReply>;
+  send: (
+    markdown: string,
+    revision: string,
+    backup?: boolean,
+  ) => Promise<SaveReply>;
   getMarkdown: () => string | null;
   revision: string;
   onState: (state: SaveState) => void;
@@ -16,6 +20,7 @@ type SaverOptions = {
 export type Saver = {
   edited: () => void;
   retryNow: () => void;
+  saveNow: (backup?: boolean) => Promise<void>;
   hasUnsaved: () => boolean;
   dispose: () => void;
 };
@@ -30,6 +35,8 @@ export function createSaver(options: SaverOptions): Saver {
   let saving = false;
   let stopped = false;
   let failures = 0;
+  let forceBackup = false;
+  let current: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function schedule(delay: number) {
@@ -37,7 +44,15 @@ export function createSaver(options: SaverOptions): Saver {
     timer = setTimeout(() => void flush(), delay);
   }
 
-  async function flush() {
+  function flush(): Promise<void> {
+    if (saving) {
+      return current;
+    }
+    current = run();
+    return current;
+  }
+
+  async function run() {
     clearTimeout(timer);
     if (saving || stopped) {
       return;
@@ -48,10 +63,13 @@ export function createSaver(options: SaverOptions): Saver {
     }
     saving = true;
     const sentEdits = edits;
+    const backup = forceBackup;
     options.onState("saving");
     let reply: SaveReply;
     try {
-      reply = await options.send(markdown, revision);
+      reply = await (backup
+        ? options.send(markdown, revision, true)
+        : options.send(markdown, revision));
     } catch (error) {
       saving = false;
       if (stopped) {
@@ -72,6 +90,7 @@ export function createSaver(options: SaverOptions): Saver {
       return;
     }
     failures = 0;
+    forceBackup = forceBackup && !backup;
     revision = reply.revision;
     savedEdits = sentEdits;
     options.onSaved(markdown, reply);
@@ -94,6 +113,11 @@ export function createSaver(options: SaverOptions): Saver {
     },
     retryNow() {
       void flush();
+    },
+    async saveNow(backup = false) {
+      forceBackup = forceBackup || backup;
+      await current;
+      await flush();
     },
     hasUnsaved: () => edits !== savedEdits,
     dispose() {

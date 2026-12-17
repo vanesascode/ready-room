@@ -202,3 +202,65 @@ test("a save that finishes after dispose changes nothing", async () => {
   expect(saved).toEqual([]);
   expect(states).toEqual(before);
 });
+
+test("saveNow saves at once and asks for the backup only when told to", async () => {
+  const send = vi.fn().mockResolvedValue({ revision: "r1", pieces: [] });
+  const saver = createSaver({
+    send,
+    getMarkdown: () => "texto",
+    revision: "r0",
+    onState: () => undefined,
+    onSaved: () => undefined,
+  });
+  await saver.saveNow();
+  expect(send).toHaveBeenLastCalledWith("texto", "r0");
+  await saver.saveNow(true);
+  expect(send).toHaveBeenLastCalledWith("texto", "r1", true);
+  await saver.saveNow();
+  expect(send).toHaveBeenLastCalledWith("texto", "r1");
+  saver.dispose();
+});
+
+test("a backup that could not be sent is asked for again on the retry", async () => {
+  const send = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ revision: "r1", pieces: [] });
+  const saver = createSaver({
+    send,
+    getMarkdown: () => "texto",
+    revision: "r0",
+    onState: () => undefined,
+    onSaved: () => undefined,
+  });
+  await saver.saveNow(true);
+  await saver.saveNow();
+  expect(send).toHaveBeenNthCalledWith(1, "texto", "r0", true);
+  expect(send).toHaveBeenNthCalledWith(2, "texto", "r0", true);
+  saver.dispose();
+});
+
+test("saveNow waits for a save already in flight before saving again", async () => {
+  let release: (reply: { revision: string; pieces: [] }) => void = () =>
+    undefined;
+  const send = vi
+    .fn()
+    .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    .mockResolvedValue({ revision: "r2", pieces: [] });
+  const saver = createSaver({
+    send,
+    getMarkdown: () => "texto",
+    revision: "r0",
+    onState: () => undefined,
+    onSaved: () => undefined,
+  });
+  saver.retryNow();
+  const waiting = saver.saveNow(true);
+  await Promise.resolve();
+  expect(send).toHaveBeenCalledTimes(1);
+  release({ revision: "r1", pieces: [] });
+  await waiting;
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenLastCalledWith("texto", "r1", true);
+  saver.dispose();
+});

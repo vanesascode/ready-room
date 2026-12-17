@@ -8,12 +8,13 @@ import {
   watch,
 } from "vue";
 
+import ConfirmDialog from "./ConfirmDialog.vue";
 import { fetchHealth } from "./health";
 import type { Rejection } from "./pieceGuard";
 import ScriptDocument from "./ScriptDocument.vue";
 import ScriptOutline from "./ScriptOutline.vue";
-import { pieceDomId, repeatedIds } from "./pieces";
-import { searchPieces } from "./search";
+import { pieceDomId, PREAMBLE_ID, repeatedIds } from "./pieces";
+import { hasPreamble, searchPieces } from "./search";
 import { createSaver, type Saver, type SaveState } from "./save";
 import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
 
@@ -32,6 +33,10 @@ const openMs = ref<number | null>(null);
 const searchMs = ref<number | null>(null);
 const pieceNotFound = ref(false);
 const rejection = ref<Rejection | null>(null);
+const notice = ref<string | null>(null);
+const pendingDelete = ref<{ id: string; title: string; links: number } | null>(
+  null,
+);
 const editing = ref(false);
 const saveState = ref<SaveState>("idle");
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
@@ -43,6 +48,19 @@ const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
   error: "No se pudo guardar",
   conflict: "Guion desactualizado",
 };
+
+const canEditPieces = computed(
+  () => editing.value && saveState.value !== "conflict",
+);
+
+const deleteMessage = computed(() => {
+  const links = pendingDelete.value?.links ?? 0;
+  if (links === 0) {
+    return "Ninguna pieza la enlaza. ¿Borrarla?";
+  }
+  const count = links === 1 ? "1 pieza" : `${links} piezas`;
+  return `Está enlazada desde ${count}. Los enlaces quedarán rotos. ¿Borrarla?`;
+});
 
 const rejectionMessages: Record<Rejection, string> = {
   create: "No puedes empezar una línea así: las piezas se crean con «+ Pieza».",
@@ -97,7 +115,8 @@ async function loadScript() {
     activeId.value = script.value.pieces[0]?.id ?? null;
     scriptState.value = script.value.markdown.trim() === "" ? "empty" : "ready";
     saver = createSaver({
-      send: (markdown, revision) => saveScript(interviewId, markdown, revision),
+      send: (markdown, revision, backup) =>
+        saveScript(interviewId, markdown, revision, backup),
       getMarkdown: () => scriptDocument.value?.getMarkdown() ?? null,
       revision: script.value.revision,
       onState: (state) => (saveState.value = state),
@@ -183,11 +202,68 @@ function followLink(id: string) {
   }
 }
 
+async function addNewPiece() {
+  const id = scriptDocument.value?.addPiece(activeId.value, "Nueva pieza");
+  if (!id) {
+    return;
+  }
+  activeId.value = id;
+  await saver?.saveNow();
+}
+
+function askToDelete() {
+  const id = activeId.value;
+  const info = id ? scriptDocument.value?.pieceInfo(id) : null;
+  if (!id || !info) {
+    return;
+  }
+  if (info.pieces === 1) {
+    notice.value = "No se puede borrar la única pieza del guion.";
+    return;
+  }
+  pendingDelete.value = {
+    id,
+    title: info.title === "" ? "Sin título" : info.title,
+    links: info.links,
+  };
+}
+
+async function deleteConfirmed() {
+  const target = pendingDelete.value;
+  pendingDelete.value = null;
+  if (!target || !saver) {
+    return;
+  }
+  await saver.saveNow();
+  if (saver.hasUnsaved()) {
+    notice.value =
+      "No se ha borrado nada: antes hay que guardar el guion y no se ha podido. Tu texto sigue aquí.";
+    return;
+  }
+  const openId = scriptDocument.value?.removePiece(target.id);
+  if (!openId) {
+    return;
+  }
+  await nextTick();
+  goToPiece(openId);
+  await saver.saveNow(true);
+}
+
 function goToPiece(id: string) {
   const started = performance.now();
+  scriptDocument.value?.forgetCursor();
   pieceNotFound.value = false;
   activeId.value = id;
-  document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
+  if (id === PREAMBLE_ID) {
+    const container = document.querySelector<HTMLElement>(
+      "[data-testid=script-scroll]",
+    );
+    if (container) {
+      container.scrollTop = 0;
+    }
+  } else {
+    document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
+  }
   requestAnimationFrame(() =>
     setTimeout(() => {
       openMs.value = Math.round(performance.now() - started);
@@ -207,7 +283,11 @@ function updateActivePiece(event: Event) {
     }
     current = heading.dataset.piece ?? null;
   }
-  activeId.value = current ?? script.value?.pieces[0]?.id ?? null;
+  activeId.value =
+    current ??
+    (script.value && hasPreamble(script.value.markdown)
+      ? PREAMBLE_ID
+      : (script.value?.pieces[0]?.id ?? null));
 }
 
 onBeforeUnmount(() => {
@@ -251,6 +331,17 @@ onMounted(() => {
     >
       {{ saveMessages[saveState] }}
     </span>
+    <button
+      v-if="editing"
+      type="button"
+      class="mode danger"
+      data-testid="delete-piece"
+      :disabled="!canEditPieces"
+      title="Borrar la pieza abierta"
+      @click="askToDelete"
+    >
+      Borrar pieza
+    </button>
     <button
       type="button"
       class="mode"
@@ -305,6 +396,17 @@ onMounted(() => {
           No hay piezas con «{{ appliedQuery.trim() }}».
         </p>
       </div>
+      <button
+        v-if="editing"
+        type="button"
+        class="add-piece"
+        data-testid="add-piece"
+        :disabled="!canEditPieces"
+        title="Añade una pieza debajo de la abierta"
+        @click="addNewPiece"
+      >
+        + Pieza
+      </button>
       <p v-if="openMs !== null" data-testid="open-time" class="open-time">
         Última apertura de pieza: {{ openMs }} ms (máximo 300)
       </p>
@@ -364,6 +466,21 @@ onMounted(() => {
       Cerrar
     </button>
   </div>
+  <div v-if="notice" data-testid="notice" role="alert" class="warning floating">
+    <span>{{ notice }}</span>
+    <button type="button" data-testid="notice-close" @click="notice = null">
+      Cerrar
+    </button>
+  </div>
+  <ConfirmDialog
+    v-if="pendingDelete"
+    :title="`¿Borrar «${pendingDelete.title}»?`"
+    :message="deleteMessage"
+    confirm-label="Borrar"
+    cancel-label="Cancelar"
+    @confirm="deleteConfirmed"
+    @cancel="pendingDelete = null"
+  />
   <div
     v-if="pieceNotFound"
     data-testid="piece-not-found"

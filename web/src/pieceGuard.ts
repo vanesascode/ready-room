@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state";
 
 import { listPieces, PIECE_ACTION } from "./pieceOps";
 import { PIECE_HEADING } from "./pieces";
@@ -8,6 +8,8 @@ import { PIECE_HEADING } from "./pieces";
 export type Rejection = "create" | "change";
 
 const HISTORY_META = "history$";
+const BLUR_META = "pieceBlur";
+const emptiedKey = new PluginKey<Set<string>>("pieceEmptied");
 
 type Shape = {
   ids: string;
@@ -18,6 +20,17 @@ type Shape = {
 };
 
 const PIECE_LINE = /(^|\n)##[ \t]+[0-9]+([ \t]|$)/;
+
+function filledTitles(doc: ProseNode): Map<string, boolean> {
+  const titles = new Map<string, boolean>();
+  doc.forEach((node) => {
+    const id = node.attrs.pieceId as string | undefined;
+    if (node.type.name === "heading" && id && !titles.has(id)) {
+      titles.set(id, node.content.size > 0);
+    }
+  });
+  return titles;
+}
 
 function shapeOf(doc: ProseNode): Shape {
   const pieces = listPieces(doc);
@@ -55,6 +68,80 @@ export function pieceGuard(onReject: (kind: Rejection) => void) {
     addProseMirrorPlugins() {
       return [
         new Plugin({
+          key: emptiedKey,
+          state: {
+            init: () => new Set<string>(),
+            apply(transaction, pending, oldState, newState) {
+              const now = filledTitles(newState.doc);
+              const next = new Set(
+                [...pending].filter((id) => now.get(id) === false),
+              );
+              if (
+                transaction.docChanged &&
+                !transaction.getMeta(PIECE_ACTION) &&
+                !transaction.getMeta(HISTORY_META)
+              ) {
+                const was = filledTitles(oldState.doc);
+                for (const [id, filled] of now) {
+                  if (!filled && was.get(id) === true) {
+                    next.add(id);
+                  }
+                }
+              }
+              return next;
+            },
+          },
+          props: {
+            handleDOMEvents: {
+              blur(view) {
+                view.dispatch(view.state.tr.setMeta(BLUR_META, true));
+                return false;
+              },
+            },
+          },
+          appendTransaction(transactions, _oldState, newState) {
+            const pending = emptiedKey.getState(newState);
+            if (!pending || pending.size === 0) {
+              return null;
+            }
+            const left = transactions.some((transaction) =>
+              transaction.getMeta(BLUR_META),
+            );
+            const { from, to } = newState.selection;
+            const pieceCount = listPieces(newState.doc).length;
+            const spans: { from: number; to: number }[] = [];
+            newState.doc.forEach((node, start) => {
+              const id = node.attrs.pieceId as string | undefined;
+              const end = start + node.nodeSize;
+              const inside = from >= start && to <= end;
+              if (
+                id &&
+                pieceCount > 1 &&
+                pending.has(id) &&
+                (left || !inside)
+              ) {
+                spans.push({ from: start, to: end });
+              }
+            });
+            if (spans.length === 0) {
+              return null;
+            }
+            const transaction = newState.tr;
+            for (const span of [...spans].reverse()) {
+              transaction.delete(span.from, span.to);
+            }
+            if (spans.some((span) => from >= span.from && to <= span.to)) {
+              transaction.setSelection(
+                Selection.near(
+                  transaction.doc.resolve(
+                    Math.min(spans[0].from, transaction.doc.content.size),
+                  ),
+                  -1,
+                ),
+              );
+            }
+            return transaction.setMeta(PIECE_ACTION, true);
+          },
           filterTransaction(transaction, state) {
             if (
               !transaction.docChanged ||

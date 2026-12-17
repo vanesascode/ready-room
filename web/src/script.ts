@@ -24,13 +24,16 @@ export async function saveScript(
   interviewId: string,
   markdown: string,
   revision: string,
+  backup = false,
 ): Promise<SaveReply> {
   const response = await fetch(
     `/api/entrevistas/${encodeURIComponent(interviewId)}/guion`,
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ revision, markdown }),
+      body: JSON.stringify(
+        backup ? { revision, markdown, backup } : { revision, markdown },
+      ),
       signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
     },
   );

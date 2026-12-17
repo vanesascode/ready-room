@@ -287,3 +287,32 @@ def test_a_retry_of_a_save_that_already_went_through_is_not_a_conflict(
     assert again.revision == first.revision
     assert (folder / SCRIPT_FILE).read_bytes() == b"## 1 Uno\n\nnuevo\n"
     assert len(backups(folder)) == 1
+
+
+def test_a_forced_backup_is_made_even_within_five_minutes(tmp_path: Path) -> None:
+    folder = make_interview(tmp_path, b"## 1 Uno\n")
+    first = save(tmp_path, "## 1 Uno\n\nA", read_script(tmp_path, "demo").revision)
+    save_script(
+        tmp_path,
+        "demo",
+        "## 1 Uno\n\nB",
+        first.revision,
+        now=lambda: NOW + timedelta(minutes=1),
+        force_backup=True,
+    )
+    assert backups(folder) == [
+        "guion-2026-12-15-100000.md",
+        "guion-2026-12-15-100100.md",
+    ]
+    assert (folder / BACKUP_FOLDER / "guion-2026-12-15-100100.md").read_bytes() == (
+        b"## 1 Uno\n\nA\n"
+    )
+
+
+def test_without_the_flag_a_save_within_five_minutes_makes_no_copy(
+    tmp_path: Path,
+) -> None:
+    folder = make_interview(tmp_path, b"## 1 Uno\n")
+    first = save(tmp_path, "## 1 Uno\n\nA", read_script(tmp_path, "demo").revision)
+    save(tmp_path, "## 1 Uno\n\nB", first.revision, NOW + timedelta(minutes=1))
+    assert backups(folder) == ["guion-2026-12-15-100000.md"]

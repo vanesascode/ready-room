@@ -6,7 +6,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 
-import { pieceIdFromHref } from "./pieces";
+import { pieceIdFromHref, PREAMBLE_ID } from "./pieces";
 
 export const PIECE_ACTION = "pieceAction";
 
@@ -52,13 +52,39 @@ export function piecesLinkingTo(doc: ProseNode, id: string): number {
   }).length;
 }
 
+function insertionPoint(
+  doc: ProseNode,
+  piece: PieceSpan,
+  cursor: number | undefined,
+): number {
+  if (cursor === undefined) {
+    return piece.to;
+  }
+  if (cursor === piece.from + 1) {
+    return piece.from;
+  }
+  const $cursor = doc.resolve(cursor);
+  if ($cursor.depth === 0) {
+    return cursor;
+  }
+  return $cursor.node(1).attrs.pieceId ? piece.to : $cursor.after(1);
+}
+
 export function addPiece(
   state: EditorState,
   afterId: string | null,
   title: string,
+  cursor?: number,
 ): { transaction: Transaction; id: string } {
   const pieces = listPieces(state.doc);
-  const after = pieces.find((piece) => piece.id === afterId) ?? pieces.at(-1);
+  const inPreamble =
+    cursor !== undefined && pieces.length > 0 && cursor < pieces[0].from;
+  const under =
+    cursor === undefined
+      ? undefined
+      : pieces.find((piece) => cursor >= piece.from && cursor < piece.to);
+  const after =
+    under ?? pieces.find((piece) => piece.id === afterId) ?? pieces.at(-1);
   const id = nextFreeId(pieces.map((piece) => piece.id));
   const heading = state.schema.nodes.heading.create(
     { level: 2, pieceId: id },
@@ -69,7 +95,20 @@ export function addPiece(
     state.doc.childCount === 1 &&
     state.doc.firstChild?.type.name === "paragraph" &&
     state.doc.firstChild.content.size === 0;
-  const at = emptyDoc ? 0 : (after?.to ?? state.doc.content.size);
+  const atPreamble = inPreamble
+    ? state.doc.resolve(cursor).depth === 0
+      ? cursor
+      : state.doc.resolve(cursor).after(1)
+    : afterId === PREAMBLE_ID && !under && pieces.length > 0
+      ? pieces[0].from
+      : null;
+  const at = emptyDoc
+    ? 0
+    : atPreamble !== null
+      ? atPreamble
+      : after
+        ? insertionPoint(state.doc, after, under ? cursor : undefined)
+        : state.doc.content.size;
   if (emptyDoc) {
     transaction.replaceWith(0, state.doc.content.size, heading);
   } else {
