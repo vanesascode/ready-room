@@ -202,6 +202,28 @@ function followLink(id: string) {
   }
 }
 
+const reorderable = computed(
+  () => canEditPieces.value && appliedQuery.value.trim() === "",
+);
+
+async function afterMove(id: string) {
+  await saver?.saveNow();
+  await nextTick();
+  goToPiece(id);
+}
+
+function movePieceTo(id: string, beforeId: string | null) {
+  if (reorderable.value && scriptDocument.value?.movePiece(id, beforeId)) {
+    void afterMove(id);
+  }
+}
+
+function movePieceBy(id: string, step: -1 | 1) {
+  if (reorderable.value && scriptDocument.value?.movePieceBy(id, step)) {
+    void afterMove(id);
+  }
+}
+
 async function addNewPiece() {
   const id = scriptDocument.value?.addPiece(activeId.value, "Nueva pieza");
   if (!id) {
@@ -384,7 +406,10 @@ onMounted(() => {
         v-if="scriptState === 'ready' && script && results.length > 0"
         :pieces="results"
         :active-id="activeId"
+        :reorderable="reorderable"
         @select="goToPiece"
+        @move="movePieceTo"
+        @move-by="movePieceBy"
       />
       <div v-else class="outline">
         <p
@@ -416,7 +441,12 @@ onMounted(() => {
       <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
     <main class="text" data-testid="script-scroll" @scroll="updateActivePiece">
-      <p data-testid="server-status" class="status" role="status">
+      <p
+        v-if="serverStatus === 'down'"
+        data-testid="server-status"
+        class="status"
+        role="status"
+      >
         {{ message }}
       </p>
       <p

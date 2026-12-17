@@ -4,7 +4,14 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { editorExtensions } from "./editorExtensions";
 import { pieceGuard, type Rejection } from "./pieceGuard";
-import { addPiece, deletePiece, listPieces, piecesLinkingTo } from "./pieceOps";
+import {
+  addPiece,
+  deletePiece,
+  listPieces,
+  movePiece,
+  movePieceBy,
+  piecesLinkingTo,
+} from "./pieceOps";
 import { pieceIdFromHref } from "./pieces";
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
@@ -67,6 +74,22 @@ defineExpose({
           pieces: pieces.length,
         }
       : null;
+  },
+  movePiece(id: string, beforeId: string | null): boolean {
+    const transaction = editor ? movePiece(editor.state, id, beforeId) : null;
+    if (!editor || !transaction) {
+      return false;
+    }
+    editor.view.dispatch(transaction);
+    return true;
+  },
+  movePieceBy(id: string, step: -1 | 1): boolean {
+    const transaction = editor ? movePieceBy(editor.state, id, step) : null;
+    if (!editor || !transaction) {
+      return false;
+    }
+    editor.view.dispatch(transaction);
+    return true;
   },
   removePiece(id: string): string | null {
     if (!editor) {

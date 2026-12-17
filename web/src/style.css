@@ -387,6 +387,29 @@ body {
   font: 500 15px/1.15 var(--head);
   text-transform: uppercase;
 }
+.outline a[draggable="true"] {
+  cursor: grab;
+}
+.outline a[data-dragging] {
+  opacity: 0.5;
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+}
+.outline a[data-drop]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.outline a[data-drop="before"]::before {
+  top: -5px;
+}
+.outline a[data-drop="after"]::before {
+  bottom: -5px;
+}
 .no-results {
   margin: 0;
   padding: 8px 10px;
