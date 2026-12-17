@@ -74,7 +74,7 @@ def _closes_code_block(fence: re.Match[str], opening: str) -> bool:
 def derive_pieces(markdown: str) -> list[Piece]:
     pieces: list[Piece] = []
     opening: str | None = None
-    for line in markdown.splitlines():
+    for line in markdown.split("\n"):
         fence = _FENCE.fullmatch(line)
         if opening is not None:
             if fence and _closes_code_block(fence, opening):

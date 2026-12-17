@@ -57,7 +57,7 @@ const searchText = ref("");
 const searchBody = ref(true);
 const appliedQuery = ref("");
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
-let typedAt = 0;
+let searchStartedAt = 0;
 
 const messages = {
   checking: "Comprobando el servidor…",
@@ -107,12 +107,20 @@ async function loadScript() {
 }
 
 watch(searchText, (value) => {
-  typedAt = performance.now();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
+    searchStartedAt = performance.now();
     appliedQuery.value = value;
   }, SEARCH_DELAY_MS);
 });
+
+watch(
+  searchBody,
+  () => {
+    searchStartedAt = performance.now();
+  },
+  { flush: "sync" },
+);
 
 const results = computed(() =>
   script.value
@@ -124,11 +132,11 @@ const results = computed(() =>
       )
     : [],
 );
-watch(appliedQuery, async () => {
+watch([appliedQuery, searchBody], async () => {
   await nextTick();
   requestAnimationFrame(() =>
     setTimeout(() => {
-      searchMs.value = Math.round(performance.now() - typedAt);
+      searchMs.value = Math.round(performance.now() - searchStartedAt);
     }, 0),
   );
 });
@@ -137,8 +145,22 @@ const noResults = computed(
   () => appliedQuery.value.trim() !== "" && results.value.length === 0,
 );
 
-watch(results, (found) => {
-  if (appliedQuery.value.trim() !== "" && found.length > 0) {
+watch(
+  () => appliedQuery.value.trim(),
+  (query) => {
+    if (query !== "" && results.value.length > 0) {
+      goToPiece(results.value[0].id);
+    }
+  },
+);
+
+watch(searchBody, () => {
+  const found = results.value;
+  if (
+    appliedQuery.value.trim() !== "" &&
+    found.length > 0 &&
+    !found.some((piece) => piece.id === activeId.value)
+  ) {
     goToPiece(found[0].id);
   }
 });

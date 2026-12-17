@@ -206,3 +206,8 @@ def test_piece_headings_agree_with_the_shared_cases(
 ) -> None:
     pieces = derive_pieces(f"## {case['heading']}\n")
     assert [piece.id for piece in pieces] == ([case["id"]] if case["id"] else [])
+
+
+def test_a_line_separator_inside_a_line_does_not_start_a_piece() -> None:
+    pieces = derive_pieces("## 1 A\nfoo\u2028## 2 B\nbar\n")
+    assert [piece.id for piece in pieces] == ["1"]

@@ -404,6 +404,49 @@ test("shows how long the last search took", async () => {
   );
 });
 
+test("the search time does not include the typing pause", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "lider");
+  await vi.advanceTimersByTimeAsync(50);
+  const text = wrapper.get("[data-testid=search-time]").text();
+  expect(Number(/(\d+) ms/.exec(text)?.[1])).toBeLessThan(100);
+});
+
+test("toggling the checkbox keeps the piece the person chose", async () => {
+  const wrapper = await openWithTimers();
+  const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+  await type(wrapper, "ion");
+  expect(pills(wrapper)).toEqual(["Introducción", "Kafka en producción"]);
+  await wrapper.findAll("[data-testid=outline-item]")[1].trigger("click");
+  expect(activePills(wrapper)).toEqual(["Kafka en producción"]);
+  const calls = scroll.mock.calls.length;
+  await wrapper.get("[data-testid=search-body]").setValue(false);
+  await wrapper.get("[data-testid=search-body]").setValue(true);
+  await type(wrapper, "ion ");
+  expect(activePills(wrapper)).toEqual(["Kafka en producción"]);
+  expect(scroll).toHaveBeenCalledTimes(calls);
+});
+
+test("toggling the checkbox opens the first match when the chosen piece drops out", async () => {
+  const wrapper = await openWithTimers();
+  await type(wrapper, "e");
+  expect(pills(wrapper)).toHaveLength(3);
+  expect(activePills(wrapper)).toEqual(["Introducción"]);
+  await wrapper.get("[data-testid=search-body]").setValue(false);
+  expect(pills(wrapper)).toEqual(["Kafka en producción", "Liderazgo"]);
+  expect(activePills(wrapper)).toEqual(["Kafka en producción"]);
+});
+
+test("closing the app with a search pending does not apply it", async () => {
+  const wrapper = await openWithTimers();
+  const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+  await wrapper.get("[data-testid=search]").setValue("lider");
+  wrapper.unmount();
+  mounted.pop();
+  await vi.advanceTimersByTimeAsync(300);
+  expect(scroll).not.toHaveBeenCalled();
+});
+
 function linked(): Reply {
   return {
     status: 200,
