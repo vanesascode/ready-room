@@ -1,39 +1,135 @@
 <script setup lang="ts">
 import { Editor } from "@tiptap/core";
-import Highlight from "@tiptap/extension-highlight";
-import { Markdown } from "@tiptap/markdown";
-import StarterKit from "@tiptap/starter-kit";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import { pieceMarks } from "./pieceMarks";
+import { editorExtensions } from "./editorExtensions";
+import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
+import {
+  addPiece,
+  deletePiece,
+  listPieces,
+  movePiece,
+  movePieceBy,
+  piecesLinkingTo,
+} from "./pieceOps";
 import { pieceIdFromHref } from "./pieces";
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
-const emit = defineEmits<{ followLink: [id: string]; edited: [] }>();
+const emit = defineEmits<{
+  followLink: [id: string];
+  edited: [];
+  rejected: [kind: Rejection];
+  mergeAsk: [id: string, title: string, links: number];
+}>();
 
 const element = ref<HTMLElement | null>(null);
 let editor: Editor | null = null;
+let cursorPlaced = false;
 
 onMounted(() => {
   editor = new Editor({
     element: element.value,
     extensions: [
-      StarterKit.configure({
-        link: { openOnClick: false },
-        trailingNode: false,
-      }),
-      Highlight,
-      Markdown,
-      pieceMarks(),
+      ...editorExtensions(),
+      pieceGuard(
+        (kind) => emit("rejected", kind),
+        (id, title, links) => emit("mergeAsk", id, title, links),
+      ),
     ],
     content: props.markdown,
     contentType: "markdown",
     editable: props.editable,
     onUpdate: () => emit("edited"),
+    onSelectionUpdate: () => {
+      cursorPlaced = true;
+    },
   });
 });
 
-defineExpose({ getMarkdown: () => editor?.getMarkdown() ?? null });
+defineExpose({
+  getMarkdown: () => editor?.getMarkdown() ?? null,
+  forgetCursor() {
+    cursorPlaced = false;
+  },
+  addPiece(afterId: string | null, title: string): string | null {
+    if (!editor) {
+      return null;
+    }
+    const added = addPiece(
+      editor.state,
+      afterId,
+      title,
+      cursorPlaced
+        ? editor.state.selection.empty
+          ? editor.state.selection.from
+          : editor.state.selection.to
+        : undefined,
+    );
+    editor.view.dispatch(added.transaction);
+    editor.view.focus();
+    return added.id;
+  },
+  pieceInfo(id: string) {
+    if (!editor) {
+      return null;
+    }
+    const pieces = listPieces(editor.state.doc);
+    const piece = pieces.find((candidate) => candidate.id === id);
+    return piece
+      ? {
+          title: piece.title,
+          links: piecesLinkingTo(editor.state.doc, id),
+          pieces: pieces.length,
+        }
+      : null;
+  },
+  movePiece(id: string, beforeId: string | null): boolean {
+    const transaction = editor ? movePiece(editor.state, id, beforeId) : null;
+    if (!editor || !transaction) {
+      return false;
+    }
+    editor.view.dispatch(transaction);
+    return true;
+  },
+  movePieceBy(id: string, step: -1 | 1): boolean {
+    const transaction = editor ? movePieceBy(editor.state, id, step) : null;
+    if (!editor || !transaction) {
+      return false;
+    }
+    editor.view.dispatch(transaction);
+    return true;
+  },
+  confirmMerge(id: string) {
+    editor?.view.dispatch(editor.state.tr.setMeta(MERGE_META, id));
+  },
+  restoreTitle(id: string, title: string) {
+    if (!editor) {
+      return;
+    }
+    let at = -1;
+    editor.state.doc.forEach((node, start) => {
+      if (at === -1 && node.attrs.pieceId === id) {
+        at = start;
+      }
+    });
+    if (at === -1) {
+      return;
+    }
+    editor.view.dispatch(editor.state.tr.insertText(title, at + 1));
+    editor.view.focus();
+  },
+  removePiece(id: string): string | null {
+    if (!editor) {
+      return null;
+    }
+    const removed = deletePiece(editor.state, id);
+    if (!removed) {
+      return null;
+    }
+    editor.view.dispatch(removed.transaction);
+    return removed.openId;
+  },
+});
 
 watch(
   () => props.editable,

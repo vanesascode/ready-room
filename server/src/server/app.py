@@ -21,6 +21,7 @@ from server.script_store import (
 class SaveScriptRequest(BaseModel):
     revision: str
     markdown: str
+    backup: bool = False
 
 
 def create_app(data_dir: Path | None = None) -> FastAPI:
@@ -49,7 +50,11 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def put_script(interview_id: str, body: SaveScriptRequest) -> dict[str, object]:
         try:
             script = save_script(
-                app.state.data_dir, interview_id, body.markdown, body.revision
+                app.state.data_dir,
+                interview_id,
+                body.markdown,
+                body.revision,
+                force_backup=body.backup,
             )
         except InterviewNotFound:
             raise HTTPException(status_code=404, detail="Interview not found")

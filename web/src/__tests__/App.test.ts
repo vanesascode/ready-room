@@ -55,12 +55,10 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
 });
 
-test("shows connected when the server health is ok", async () => {
+test("shows nothing about the server when its health is ok", async () => {
   stubServer(HEALTH_OK, twoPieces());
   const wrapper = await open();
-  expect(wrapper.get("[data-testid=server-status]").text()).toBe(
-    "Servidor conectado",
-  );
+  expect(wrapper.find("[data-testid=server-status]").exists()).toBe(false);
 });
 
 test("shows an error when the server is unreachable", async () => {

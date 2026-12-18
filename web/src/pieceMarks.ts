@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-import { PIECE_HEADING, pieceDomId } from "./pieces";
+import { pieceDomId } from "./pieces";
 
 export function pieceMarks() {
   return Extension.create({
@@ -15,24 +15,20 @@ export function pieceMarks() {
               const marks: Decoration[] = [];
               const seen = new Set<string>();
               state.doc.descendants((node, pos) => {
-                if (node.type.name !== "heading" || node.attrs.level !== 2) {
+                const id = node.attrs.pieceId as string | undefined;
+                if (node.type.name !== "heading" || !id) {
                   return;
                 }
-                const match = PIECE_HEADING.exec(node.textContent);
-                if (!match) {
-                  return;
+                const attributes: Record<string, string> = {};
+                if (!seen.has(id)) {
+                  attributes.id = pieceDomId(id);
                 }
-                const first = !seen.has(match[1]);
-                seen.add(match[1]);
-                marks.push(
-                  Decoration.node(pos, pos + node.nodeSize, {
-                    ...(first ? { id: pieceDomId(match[1]) } : {}),
-                    "data-piece": match[1],
-                  }),
-                  Decoration.inline(pos + 1, pos + 1 + match[0].length, {
-                    "data-piece-number": "",
-                  }),
-                );
+                if (Object.keys(attributes).length > 0) {
+                  marks.push(
+                    Decoration.node(pos, pos + node.nodeSize, attributes),
+                  );
+                }
+                seen.add(id);
               });
               return DecorationSet.create(state.doc, marks);
             },

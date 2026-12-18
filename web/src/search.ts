@@ -1,3 +1,4 @@
+import { PREAMBLE_ID, PREAMBLE_TITLE } from "./pieces";
 import type { Piece } from "./script";
 
 export type SearchScope = "titles" | "titles+body";
@@ -39,8 +40,9 @@ function visibleText(markdown: string): string {
     .trim();
 }
 
-export function pieceBodies(markdown: string): string[] {
+function splitText(markdown: string): { preamble: string; bodies: string[] } {
   const bodies: string[] = [];
+  let preamble = "";
   let opening: string | null = null;
   for (const line of markdown.split(/\r?\n/)) {
     const fence = FENCE.exec(line);
@@ -56,9 +58,19 @@ export function pieceBodies(markdown: string): string[] {
     }
     if (bodies.length > 0) {
       bodies[bodies.length - 1] += `${line}\n`;
+    } else {
+      preamble += `${line}\n`;
     }
   }
-  return bodies.map(visibleText);
+  return { preamble: visibleText(preamble), bodies: bodies.map(visibleText) };
+}
+
+export function pieceBodies(markdown: string): string[] {
+  return splitText(markdown).bodies;
+}
+
+export function hasPreamble(markdown: string): boolean {
+  return splitText(markdown).preamble !== "";
 }
 
 export function searchPieces(
@@ -68,11 +80,21 @@ export function searchPieces(
   scope: SearchScope,
 ): Piece[] {
   const needle = normalize(query.trim());
+  const text = splitText(markdown);
+  const withPreamble = text.preamble !== "";
+  const all = withPreamble
+    ? [{ id: PREAMBLE_ID, title: PREAMBLE_TITLE }, ...pieces]
+    : pieces;
   if (needle === "") {
-    return pieces;
+    return all;
   }
-  const bodies = scope === "titles+body" ? pieceBodies(markdown) : [];
-  return pieces.filter(
+  const bodies =
+    scope === "titles+body"
+      ? withPreamble
+        ? [text.preamble, ...text.bodies]
+        : text.bodies
+      : [];
+  return all.filter(
     (piece, index) =>
       normalize(piece.title).includes(needle) ||
       normalize(bodies[index] ?? "").includes(needle),

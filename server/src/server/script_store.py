@@ -161,10 +161,12 @@ def _backup_names(folder: Path) -> list[str]:
     )
 
 
-def _back_up(script_folder: Path, content: bytes, now: datetime) -> None:
+def _back_up(
+    script_folder: Path, content: bytes, now: datetime, force: bool = False
+) -> None:
     folder = script_folder / BACKUP_FOLDER
     names = _backup_names(folder)
-    if names:
+    if names and not force:
         last = _backup_time(names[-1])
         if last is not None and abs(now - last) < BACKUP_INTERVAL:
             return
@@ -197,6 +199,7 @@ def save_script(
     markdown: str,
     revision: str,
     now: Callable[[], datetime] = datetime.now,
+    force_backup: bool = False,
 ) -> Script:
     folder, path = _locate(data_dir, interview_id)
     text = markdown.replace("\r\n", "\n").replace("\r", "\n")
@@ -214,7 +217,7 @@ def save_script(
             raise RevisionConflict(interview_id)
         try:
             if current:
-                _back_up(folder, current, now())
+                _back_up(folder, current, now(), force_backup)
             _write_atomically(path, content)
         except OSError as error:
             if error.errno == errno.ENOSPC:

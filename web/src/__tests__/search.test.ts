@@ -182,3 +182,32 @@ test("the target of a link is not searchable text, the label is", () => {
 test("underscores inside words are kept", () => {
   expect(found("la variable snake_case_name", "snake_case_name")).toBe(1);
 });
+
+test("text before the first piece is offered as «Introducción», first in the list", () => {
+  const markdown =
+    "Texto suelto.\n\n## 1 Uno\n\ncuerpo uno\n\n## 2 Dos\n\ncuerpo dos\n";
+  const pieces = [
+    { id: "1", title: "Uno" },
+    { id: "2", title: "Dos" },
+  ];
+  expect(searchPieces(markdown, pieces, "", "titles+body")).toEqual([
+    { id: "inicio", title: "Introducción" },
+    ...pieces,
+  ]);
+  expect(
+    searchPieces(markdown, pieces, "suelto", "titles+body").map((p) => p.id),
+  ).toEqual(["inicio"]);
+  expect(searchPieces(markdown, pieces, "suelto", "titles")).toEqual([]);
+  expect(
+    searchPieces(markdown, pieces, "cuerpo dos", "titles+body").map(
+      (p) => p.id,
+    ),
+  ).toEqual(["2"]);
+});
+
+test("a script with no text before the first piece has no «Introducción»", () => {
+  const pieces = [{ id: "1", title: "Uno" }];
+  expect(searchPieces("\n## 1 Uno\n\ntexto\n", pieces, "", "titles")).toEqual(
+    pieces,
+  );
+});

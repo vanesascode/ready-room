@@ -8,11 +8,13 @@ import {
   watch,
 } from "vue";
 
+import ConfirmDialog from "./ConfirmDialog.vue";
 import { fetchHealth } from "./health";
+import type { Rejection } from "./pieceGuard";
 import ScriptDocument from "./ScriptDocument.vue";
 import ScriptOutline from "./ScriptOutline.vue";
-import { pieceDomId, repeatedIds } from "./pieces";
-import { searchPieces } from "./search";
+import { pieceDomId, PREAMBLE_ID, repeatedIds } from "./pieces";
+import { hasPreamble, searchPieces } from "./search";
 import { createSaver, type Saver, type SaveState } from "./save";
 import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
 
@@ -30,6 +32,14 @@ const activeId = ref<string | null>(null);
 const openMs = ref<number | null>(null);
 const searchMs = ref<number | null>(null);
 const pieceNotFound = ref(false);
+const rejection = ref<Rejection | null>(null);
+const notice = ref<string | null>(null);
+const pendingDelete = ref<{ id: string; title: string; links: number } | null>(
+  null,
+);
+const pendingMerge = ref<{ id: string; title: string; links: number } | null>(
+  null,
+);
 const editing = ref(false);
 const saveState = ref<SaveState>("idle");
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
@@ -40,6 +50,34 @@ const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
   saved: "Guardado",
   error: "No se pudo guardar",
   conflict: "Guion desactualizado",
+};
+
+const canEditPieces = computed(
+  () =>
+    editing.value &&
+    saveState.value !== "conflict" &&
+    saveState.value !== "error",
+);
+
+const deleteMessage = computed(() => {
+  const links = pendingDelete.value?.links ?? 0;
+  if (links === 0) {
+    return "Ninguna pieza la enlaza. ¿Borrarla?";
+  }
+  const count = links === 1 ? "1 pieza" : `${links} piezas`;
+  return `Está enlazada desde ${count}. Los enlaces quedarán rotos. ¿Borrarla?`;
+});
+
+const mergeMessage = computed(() => {
+  const links = pendingMerge.value?.links ?? 0;
+  const count = links === 1 ? "1 pieza" : `${links} piezas`;
+  return `Si quitas el título, el texto de la pieza pasa a la pieza de arriba y no se pierde. Pero otras ${count === "1 pieza" ? "1 pieza la enlaza" : count.replace("piezas", "piezas la enlazan")}: esos enlaces quedarán rotos. ¿Quitar el título?`;
+});
+
+const rejectionMessages: Record<Rejection, string> = {
+  create: "No puedes empezar una línea así: las piezas se crean con «+ Pieza».",
+  change:
+    "Ese cambio rompería la pieza y no se ha hecho. Escribe solo el título.",
 };
 
 function reload() {
@@ -89,7 +127,8 @@ async function loadScript() {
     activeId.value = script.value.pieces[0]?.id ?? null;
     scriptState.value = script.value.markdown.trim() === "" ? "empty" : "ready";
     saver = createSaver({
-      send: (markdown, revision) => saveScript(interviewId, markdown, revision),
+      send: (markdown, revision, backup) =>
+        saveScript(interviewId, markdown, revision, backup),
       getMarkdown: () => scriptDocument.value?.getMarkdown() ?? null,
       revision: script.value.revision,
       onState: (state) => (saveState.value = state),
@@ -175,11 +214,119 @@ function followLink(id: string) {
   }
 }
 
+const reorderable = computed(
+  () => canEditPieces.value && appliedQuery.value.trim() === "",
+);
+
+async function afterMove(id: string) {
+  await saver?.saveNow();
+  await nextTick();
+  goToPiece(id);
+}
+
+function movePieceTo(id: string, beforeId: string | null) {
+  if (reorderable.value && scriptDocument.value?.movePiece(id, beforeId)) {
+    void afterMove(id);
+  }
+}
+
+function movePieceBy(id: string, step: -1 | 1) {
+  if (reorderable.value && scriptDocument.value?.movePieceBy(id, step)) {
+    void afterMove(id);
+  }
+}
+
+async function addNewPiece() {
+  const id = scriptDocument.value?.addPiece(activeId.value, "Nueva pieza");
+  if (!id) {
+    return;
+  }
+  activeId.value = id;
+  await saver?.saveNow();
+}
+
+function askToDelete() {
+  const id = activeId.value;
+  const info = id ? scriptDocument.value?.pieceInfo(id) : null;
+  if (!id || !info) {
+    return;
+  }
+  if (info.pieces === 1) {
+    notice.value = "No se puede borrar la única pieza del guion.";
+    return;
+  }
+  pendingDelete.value = {
+    id,
+    title: info.title === "" ? "Sin título" : info.title,
+    links: info.links,
+  };
+}
+
+async function deleteConfirmed() {
+  const target = pendingDelete.value;
+  pendingDelete.value = null;
+  if (!target || !saver) {
+    return;
+  }
+  await saver.saveNow();
+  if (saver.hasUnsaved()) {
+    notice.value =
+      "No se ha borrado nada: antes hay que guardar el guion y no se ha podido. Tu texto sigue aquí.";
+    return;
+  }
+  const openId = scriptDocument.value?.removePiece(target.id);
+  if (!openId) {
+    return;
+  }
+  await nextTick();
+  goToPiece(openId);
+  await saver.saveNow(true);
+}
+
+function askToMerge(id: string, title: string, links: number) {
+  pendingMerge.value = { id, title, links };
+}
+
+function cancelMerge() {
+  const target = pendingMerge.value;
+  pendingMerge.value = null;
+  if (target) {
+    scriptDocument.value?.restoreTitle(target.id, target.title);
+  }
+}
+
+async function mergeConfirmed() {
+  const target = pendingMerge.value;
+  if (!target || !saver) {
+    return;
+  }
+  await saver.saveNow();
+  if (saver.hasUnsaved()) {
+    cancelMerge();
+    notice.value =
+      "No se ha quitado nada: antes hay que guardar el guion y no se ha podido. Tu texto sigue aquí.";
+    return;
+  }
+  pendingMerge.value = null;
+  scriptDocument.value?.confirmMerge(target.id);
+  await saver.saveNow(true);
+}
+
 function goToPiece(id: string) {
   const started = performance.now();
+  scriptDocument.value?.forgetCursor();
   pieceNotFound.value = false;
   activeId.value = id;
-  document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
+  if (id === PREAMBLE_ID) {
+    const container = document.querySelector<HTMLElement>(
+      "[data-testid=script-scroll]",
+    );
+    if (container) {
+      container.scrollTop = 0;
+    }
+  } else {
+    document.getElementById(pieceDomId(id))?.scrollIntoView({ block: "start" });
+  }
   requestAnimationFrame(() =>
     setTimeout(() => {
       openMs.value = Math.round(performance.now() - started);
@@ -199,7 +346,11 @@ function updateActivePiece(event: Event) {
     }
     current = heading.dataset.piece ?? null;
   }
-  activeId.value = current ?? script.value?.pieces[0]?.id ?? null;
+  activeId.value =
+    current ??
+    (script.value && hasPreamble(script.value.markdown)
+      ? PREAMBLE_ID
+      : (script.value?.pieces[0]?.id ?? null));
 }
 
 onBeforeUnmount(() => {
@@ -244,6 +395,17 @@ onMounted(() => {
       {{ saveMessages[saveState] }}
     </span>
     <button
+      v-if="editing"
+      type="button"
+      class="mode danger"
+      data-testid="delete-piece"
+      :disabled="!canEditPieces"
+      title="Borrar la pieza abierta"
+      @click="askToDelete"
+    >
+      Borrar pieza
+    </button>
+    <button
       type="button"
       class="mode"
       data-testid="mode"
@@ -259,7 +421,10 @@ onMounted(() => {
     data-testid="save-banner"
     role="alert"
   >
-    <span>No se pudo guardar. Tu texto sigue aquí; reintentando.</span>
+    <span>
+      No se puede guardar: el servidor no responde. Lo que escribas ahora no
+      queda guardado hasta que vuelva. Tu texto sigue aquí; reintentando.
+    </span>
     <button type="button" data-testid="save-retry" @click="saver?.retryNow()">
       Reintentar
     </button>
@@ -285,7 +450,10 @@ onMounted(() => {
         v-if="scriptState === 'ready' && script && results.length > 0"
         :pieces="results"
         :active-id="activeId"
+        :reorderable="reorderable"
         @select="goToPiece"
+        @move="movePieceTo"
+        @move-by="movePieceBy"
       />
       <div v-else class="outline">
         <p
@@ -297,6 +465,17 @@ onMounted(() => {
           No hay piezas con «{{ appliedQuery.trim() }}».
         </p>
       </div>
+      <button
+        v-if="editing"
+        type="button"
+        class="add-piece"
+        data-testid="add-piece"
+        :disabled="!canEditPieces"
+        title="Añade una pieza debajo de la abierta"
+        @click="addNewPiece"
+      >
+        + Pieza
+      </button>
       <p v-if="openMs !== null" data-testid="open-time" class="open-time">
         Última apertura de pieza: {{ openMs }} ms (máximo 300)
       </p>
@@ -306,7 +485,12 @@ onMounted(() => {
       <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
     <main class="text" data-testid="script-scroll" @scroll="updateActivePiece">
-      <p data-testid="server-status" class="status" role="status">
+      <p
+        v-if="serverStatus === 'down'"
+        data-testid="server-status"
+        class="status"
+        role="status"
+      >
         {{ message }}
       </p>
       <p
@@ -333,10 +517,54 @@ onMounted(() => {
         :markdown="script.markdown"
         :editable="editing"
         @follow-link="followLink"
-        @edited="saver?.edited()"
+        @edited="
+          rejection = null;
+          saver?.edited();
+        "
+        @rejected="rejection = $event"
+        @merge-ask="askToMerge"
       />
     </main>
   </div>
+  <div
+    v-if="rejection"
+    data-testid="edit-rejected"
+    role="alert"
+    class="warning floating"
+  >
+    <span>{{ rejectionMessages[rejection] }}</span>
+    <button
+      type="button"
+      data-testid="edit-rejected-close"
+      @click="rejection = null"
+    >
+      Cerrar
+    </button>
+  </div>
+  <div v-if="notice" data-testid="notice" role="alert" class="warning floating">
+    <span>{{ notice }}</span>
+    <button type="button" data-testid="notice-close" @click="notice = null">
+      Cerrar
+    </button>
+  </div>
+  <ConfirmDialog
+    v-if="pendingDelete"
+    :title="`¿Borrar «${pendingDelete.title}»?`"
+    :message="deleteMessage"
+    confirm-label="Borrar"
+    cancel-label="Cancelar"
+    @confirm="deleteConfirmed"
+    @cancel="pendingDelete = null"
+  />
+  <ConfirmDialog
+    v-if="pendingMerge"
+    :title="`¿Quitar el título «${pendingMerge.title}»?`"
+    :message="mergeMessage"
+    confirm-label="Quitar título"
+    cancel-label="Recuperar título"
+    @confirm="mergeConfirmed"
+    @cancel="cancelMerge"
+  />
   <div
     v-if="pieceNotFound"
     data-testid="piece-not-found"

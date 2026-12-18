@@ -1,5 +1,8 @@
 import type { Piece } from "./script";
 
+export const PREAMBLE_ID = "inicio";
+export const PREAMBLE_TITLE = "Introducción";
+
 export const PIECE_HEADING = /^([0-9]+)(?:[ \t]+|$)/;
 
 export function pieceIdFromHref(href: string | null): string | null {
@@ -19,3 +22,5 @@ export function repeatedIds(pieces: Piece[]): string[] {
   }
   return [...repeated];
 }
+
+export const PIECE_DRAG_TYPE = "application/x-piece-id";
