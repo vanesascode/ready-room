@@ -309,13 +309,13 @@ test("opening a piece from the outline makes «+ Pieza» ignore the old cursor",
   expect(headings(wrapper)).toEqual(["Uno", "Dos", "Tres", "Nueva pieza"]);
 });
 
-test("the text before the first piece shows as «Inicio» in the outline and can be opened", async () => {
+test("the text before the first piece shows as «Introducción» in the outline and can be opened", async () => {
   const { wrapper } = await open({
     script: "Texto suelto.\n\n## 1 Uno\n\ntexto uno\n\n## 2 Dos\n\ntexto dos\n",
   });
   const items = () =>
     wrapper.findAll("[data-testid=outline-item]").map((item) => item.text());
-  expect(items()).toEqual(["Inicio", "Uno", "Dos"]);
+  expect(items()).toEqual(["Introducción", "Uno", "Dos"]);
   await openPiece(wrapper, 2);
   const scroll = wrapper.get("[data-testid=script-scroll]").element;
   scroll.scrollTop = 120;
@@ -323,11 +323,11 @@ test("the text before the first piece shows as «Inicio» in the outline and can
   expect(scroll.scrollTop).toBe(0);
   expect(
     wrapper.get("[data-testid=outline-item][aria-current=true]").text(),
-  ).toBe("Inicio");
+  ).toBe("Introducción");
   expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
 });
 
-test("«+ Pieza» with «Inicio» open adds the piece before the first one", async () => {
+test("«+ Pieza» with «Introducción» open adds the piece before the first one", async () => {
   const { wrapper, puts } = await open({
     script: "Texto suelto.\n\n## 1 Uno\n\ntexto uno\n",
   });

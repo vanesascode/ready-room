@@ -1,7 +1,7 @@
 import type { Piece } from "./script";
 
 export const PREAMBLE_ID = "inicio";
-export const PREAMBLE_TITLE = "Inicio";
+export const PREAMBLE_TITLE = "Introducción";
 
 export const PIECE_HEADING = /^([0-9]+)(?:[ \t]+|$)/;
 

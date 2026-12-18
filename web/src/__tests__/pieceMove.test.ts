@@ -236,10 +236,10 @@ test("with a search active, pieces cannot be dragged or moved with the keyboard"
   expect(puts).toHaveLength(0);
 });
 
-test("«Inicio» cannot be dragged, and dropping on it puts the piece first", async () => {
+test("«Introducción» cannot be dragged, and dropping on it puts the piece first", async () => {
   const { wrapper } = await open("Suelto.\n\n" + SCRIPT);
   await wrapper.get("[data-testid=mode]").trigger("click");
-  expect(items(wrapper)[0].text()).toBe("Inicio");
+  expect(items(wrapper)[0].text()).toBe("Introducción");
   expect(items(wrapper)[0].attributes("draggable")).toBe("false");
   await drag(wrapper, 3, 0, "before");
   expect(titles(wrapper)).toEqual(["Tres", "Uno", "Dos"]);

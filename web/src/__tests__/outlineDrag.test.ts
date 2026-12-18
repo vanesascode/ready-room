@@ -19,7 +19,7 @@ test("dropping after the last item puts the piece at the end", () => {
   expect(dropBeforeId(["1", "2", "3"], "3", "after")).toBeNull();
 });
 
-test("«Inicio» is not a piece: dropping on it puts the piece first", () => {
+test("«Introducción» is not a piece: dropping on it puts the piece first", () => {
   const ids = ["inicio", "1", "2"];
   expect(dropBeforeId(ids, "inicio", "before")).toBe("1");
   expect(dropBeforeId(ids, "inicio", "after")).toBe("1");
