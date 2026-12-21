@@ -300,6 +300,38 @@ body {
 .search .mode.format[aria-pressed="true"] {
   background: var(--amber);
 }
+.search .mode.format-italic {
+  font-style: italic;
+}
+.format-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.color-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.color-menu .swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+}
+.color-menu .swatch:focus-visible {
+  outline: 2px solid var(--text);
+}
 .add-piece {
   flex: none;
   margin: 8px 0 0;
@@ -554,7 +586,7 @@ body {
 }
 .script-document mark {
   background: none;
-  color: var(--blue);
+  color: var(--highlight);
   font-weight: 700;
 }
 .script-document blockquote {

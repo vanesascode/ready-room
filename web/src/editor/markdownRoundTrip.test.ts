@@ -91,3 +91,18 @@ test.each(["---", "***", "___"])(
     expect(again.getText()).toContain(line);
   },
 );
+
+test("a coloured highlight opens with its colour and is saved unchanged; blue stays ==", () => {
+  const markdown =
+    '## 1 Uno\n\nUna <mark data-color="pink">rosa</mark>, una <mark data-color="amber">amarilla</mark> y ==azul==.\n';
+  const editor = open(markdown);
+  expect(editor.getHTML()).toContain('<mark data-color="pink"');
+  expect(editor.getMarkdown()).toBe(markdown.trimEnd());
+});
+
+test("an unknown highlight colour opens and is saved as the default blue", () => {
+  const editor = open(
+    '## 1 Uno\n\nUn <mark data-color="verde">color raro</mark>.\n',
+  );
+  expect(editor.getMarkdown()).toContain("Un ==color raro==.");
+});

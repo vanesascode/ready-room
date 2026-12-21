@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 
 import type { SaveState } from "../api/save";
-import type { Formats } from "../editor/ScriptDocument.vue";
+import type { FormatName, Formats } from "../editor/formats";
+import {
+  HIGHLIGHT_COLORS,
+  paletteVariable,
+  type HighlightColor,
+} from "../editor/highlightColors";
 import ShipIcon from "../shared/ShipIcon.vue";
 
 defineProps<{
@@ -16,8 +21,8 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  underline: [];
-  highlight: [];
+  format: [name: FormatName];
+  highlightColor: [color: HighlightColor];
   deletePiece: [];
   land: [];
   toggleReading: [];
@@ -33,9 +38,93 @@ const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
   conflict: "Guion desactualizado",
 };
 
-const landingButton = ref<HTMLButtonElement | null>(null);
+const FORMAT_BUTTONS: {
+  name: FormatName;
+  testId: string;
+  text: string;
+  label: string;
+  title: string;
+  blocked: string;
+}[] = [
+  {
+    name: "italic",
+    testId: "italic",
+    text: "K",
+    label: "Cursiva",
+    title: "Cursiva (Ctrl+I)",
+    blocked: "Aquí no se puede poner cursiva",
+  },
+  {
+    name: "bulletList",
+    testId: "bullet-list",
+    text: "•",
+    label: "Lista",
+    title: "Lista (Ctrl+Mayús+8)",
+    blocked: "Los títulos no pueden ser una lista",
+  },
+  {
+    name: "blockquote",
+    testId: "blockquote",
+    text: "❝",
+    label: "Cita",
+    title: "Cita (Ctrl+Mayús+B)",
+    blocked: "Los títulos no pueden ser una cita",
+  },
+  {
+    name: "underline",
+    testId: "underline",
+    text: "Subrayar",
+    label: "Subrayar",
+    title: "Subrayar (Ctrl+U)",
+    blocked: "Los títulos no se subrayan",
+  },
+  {
+    name: "highlight",
+    testId: "highlight",
+    text: "Resaltar",
+    label: "Resaltar",
+    title: "Resaltar (Ctrl+Mayús+H)",
+    blocked: "Resaltar (Ctrl+Mayús+H)",
+  },
+];
 
-defineExpose({ focusShip: () => landingButton.value?.focus() });
+const landingButton = ref<HTMLButtonElement | null>(null);
+const colorsOpen = ref(false);
+const colorMenu = ref<HTMLElement | null>(null);
+
+function pressFormat(name: FormatName, active: boolean) {
+  emit("format", name);
+  colorsOpen.value = name === "highlight" && !active;
+}
+
+function closeOutside(event: Event) {
+  if (!colorMenu.value?.contains(event.target as Node)) {
+    colorsOpen.value = false;
+  }
+}
+
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    colorsOpen.value = false;
+  }
+}
+
+watch(colorsOpen, (open) => {
+  if (open) {
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+  } else {
+    document.removeEventListener("pointerdown", closeOutside);
+    document.removeEventListener("keydown", closeOnEscape);
+  }
+});
+
+onBeforeUnmount(() => (colorsOpen.value = false));
+
+defineExpose({
+  focusShip: () => landingButton.value?.focus(),
+  closeColors: () => (colorsOpen.value = false),
+});
 </script>
 
 <template>
@@ -61,34 +150,49 @@ defineExpose({ focusShip: () => landingButton.value?.focus() });
       {{ saveMessages[saveState] }}
     </span>
     <template v-if="!interviewing">
-      <button
-        type="button"
-        class="mode format"
-        data-testid="underline"
-        :aria-pressed="formats.underline.active"
-        :disabled="!formats.underline.allowed"
-        :title="
-          formats.underline.allowed
-            ? 'Subrayar (Ctrl+U)'
-            : 'Los títulos no se subrayan'
-        "
-        @mousedown.prevent
-        @click="emit('underline')"
+      <span
+        v-for="button in FORMAT_BUTTONS"
+        :key="button.name"
+        class="format-wrap"
       >
-        Subrayar
-      </button>
-      <button
-        type="button"
-        class="mode format"
-        data-testid="highlight"
-        :aria-pressed="formats.highlight.active"
-        :disabled="!formats.highlight.allowed"
-        title="Resaltar (Ctrl+Mayús+H)"
-        @mousedown.prevent
-        @click="emit('highlight')"
-      >
-        Resaltar
-      </button>
+        <button
+          type="button"
+          :class="['mode', 'format', `format-${button.name}`]"
+          :data-testid="button.testId"
+          :aria-label="button.label"
+          :aria-pressed="formats[button.name].active"
+          :aria-haspopup="button.name === 'highlight' ? 'menu' : undefined"
+          :aria-expanded="button.name === 'highlight' ? colorsOpen : undefined"
+          :disabled="!formats[button.name].allowed"
+          :title="formats[button.name].allowed ? button.title : button.blocked"
+          @mousedown.prevent
+          @click="pressFormat(button.name, formats[button.name].active)"
+        >
+          {{ button.text }}
+        </button>
+        <div
+          v-if="button.name === 'highlight' && colorsOpen"
+          ref="colorMenu"
+          class="color-menu"
+          role="menu"
+          aria-label="Color del resaltado"
+          data-testid="highlight-colors"
+        >
+          <button
+            v-for="color in HIGHLIGHT_COLORS"
+            :key="color.name"
+            type="button"
+            role="menuitem"
+            class="swatch"
+            :data-testid="`highlight-${color.name}`"
+            :aria-label="color.label"
+            :title="color.label"
+            :style="{ '--swatch': paletteVariable(color.name) }"
+            @mousedown.prevent
+            @click="emit('highlightColor', color.name)"
+          />
+        </div>
+      </span>
       <button
         type="button"
         class="mode danger"

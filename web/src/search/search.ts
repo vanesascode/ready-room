@@ -8,6 +8,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
 const LINE_PREFIX =
   /^ {0,3}(?:(?:>[ \t]?)+|#{1,6}[ \t]+|[-*+][ \t]+|\d+[.)][ \t]+)+/;
+const HTML_TAG = /<\/?[a-z][^>]*>/gi;
 const MARKDOWN_ESCAPE = /\\([\\`*_{}[\]()#+\-.!|>~=])/g;
 const INLINE_MARKS = /\*+|~~|`+|__+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu;
 
@@ -37,6 +38,7 @@ function visibleText(markdown: string): string {
     .join(" ")
     .replace(LINK, "$1")
     .replace(MARKDOWN_ESCAPE, "$1")
+    .replace(HTML_TAG, "")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
