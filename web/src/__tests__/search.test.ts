@@ -162,6 +162,13 @@ test("formatting marks in the middle of a phrase do not hide it", () => {
   expect(found("usa `kafka` aquí", "usa kafka aqui")).toBe(1);
 });
 
+test("characters escaped when saving are searched as typed", () => {
+  expect(found("Sr\\. García dijo que no", "Sr. García")).toBe(1);
+  expect(found("\\- spec first", "- spec first")).toBe(1);
+  expect(found("1\\. uno", "1. uno")).toBe(1);
+  expect(found("R&amp;D y a &lt; b", "R&D y a < b")).toBe(1);
+});
+
 test("a phrase split over two lines is found as one phrase", () => {
   expect(found("el servicio de\nmensajería\n\ny más", "de mensajeria")).toBe(1);
 });
