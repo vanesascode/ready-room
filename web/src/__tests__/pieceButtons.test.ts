@@ -66,10 +66,6 @@ async function open(options?: Parameters<typeof stubServer>[0]) {
   return { wrapper, puts, editor };
 }
 
-async function startEditing(wrapper: ReturnType<typeof mount>) {
-  await wrapper.get("[data-testid=mode]").trigger("click");
-}
-
 async function openPiece(wrapper: ReturnType<typeof mount>, index: number) {
   await wrapper.findAll("[data-testid=outline-item]")[index].trigger("click");
 }
@@ -88,18 +84,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("the piece buttons are only there while editing", async () => {
+test("the piece buttons are there while editing and hidden after take-off", async () => {
   const { wrapper } = await open();
-  expect(wrapper.find("[data-testid=add-piece]").exists()).toBe(false);
-  expect(wrapper.find("[data-testid=delete-piece]").exists()).toBe(false);
-  await startEditing(wrapper);
   expect(wrapper.find("[data-testid=add-piece]").exists()).toBe(true);
   expect(wrapper.find("[data-testid=delete-piece]").exists()).toBe(true);
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  expect(wrapper.find("[data-testid=add-piece]").exists()).toBe(false);
+  expect(wrapper.find("[data-testid=delete-piece]").exists()).toBe(false);
 });
 
 test("«+ Pieza» adds a piece below the open one, with the title selected, and saves at once", async () => {
   const { wrapper, puts, editor } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 1);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
@@ -116,7 +111,6 @@ test("«+ Pieza» adds a piece below the open one, with the title selected, and 
 
 test("the piece added can be renamed by typing and the number stays", async () => {
   const { wrapper, puts, editor } = await open();
-  await startEditing(wrapper);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
   editor().view.dispatch(editor().state.tr.insertText("Cierre"));
@@ -128,7 +122,6 @@ test("the piece added can be renamed by typing and the number stays", async () =
 
 test("«Borrar pieza» asks first and says how many pieces link to it", async () => {
   const { wrapper, puts } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 1);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   const dialog = wrapper.get("[data-testid=confirm-dialog]");
@@ -140,7 +133,6 @@ test("«Borrar pieza» asks first and says how many pieces link to it", async ()
 
 test("a piece nobody links to says so", async () => {
   const { wrapper } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 2);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   expect(wrapper.get("[data-testid=confirm-dialog]").text()).toContain(
@@ -150,7 +142,6 @@ test("a piece nobody links to says so", async () => {
 
 test("the focus starts on «Cancelar», and cancelling or pressing Esc changes nothing", async () => {
   const { wrapper, puts } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 1);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   expect(document.activeElement).toBe(
@@ -169,7 +160,6 @@ test("the focus starts on «Cancelar», and cancelling or pressing Esc changes n
 
 test("accepting deletes the piece, opens the next one and saves with a forced backup", async () => {
   const { wrapper, puts } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 1);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   await wrapper.get("[data-testid=confirm-accept]").trigger("click");
@@ -185,7 +175,6 @@ test("accepting deletes the piece, opens the next one and saves with a forced ba
 
 test("deleting the last piece opens the previous one", async () => {
   const { wrapper } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 2);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   await wrapper.get("[data-testid=confirm-accept]").trigger("click");
@@ -198,7 +187,6 @@ test("deleting the last piece opens the previous one", async () => {
 
 test("deleting the first piece never shows «No encuentro esa pieza»", async () => {
   const { wrapper } = await open();
-  await startEditing(wrapper);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   await wrapper.get("[data-testid=confirm-accept]").trigger("click");
   await flushPromises();
@@ -211,7 +199,6 @@ test("deleting the first piece never shows «No encuentro esa pieza»", async ()
 
 test("the only piece cannot be deleted and the message says why", async () => {
   const { wrapper, puts } = await open({ script: "## 1 Uno\n\ntexto\n" });
-  await startEditing(wrapper);
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
   expect(wrapper.find("[data-testid=confirm-dialog]").exists()).toBe(false);
   expect(wrapper.get("[data-testid=notice]").text()).toContain(
@@ -223,7 +210,6 @@ test("the only piece cannot be deleted and the message says why", async () => {
 
 test("text typed just before deleting is saved first, without the forced backup", async () => {
   const { wrapper, puts, editor } = await open();
-  await startEditing(wrapper);
   await openPiece(wrapper, 2);
   editor().view.dispatch(editor().state.tr.insertText("!", 4));
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
@@ -238,7 +224,6 @@ test("text typed just before deleting is saved first, without the forced backup"
 
 test("if the script cannot be saved first, nothing is deleted and the message says so", async () => {
   const { wrapper, editor } = await open({ fail: () => true });
-  await startEditing(wrapper);
   await openPiece(wrapper, 2);
   editor().view.dispatch(editor().state.tr.insertText("!", 4));
   await wrapper.get("[data-testid=delete-piece]").trigger("click");
@@ -262,7 +247,6 @@ test("the piece buttons are disabled while the script is out of date", async () 
   const wrapper = mount(App, { attachTo: document.body });
   mounted.push(wrapper);
   await flushPromises();
-  await startEditing(wrapper);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
   expect(wrapper.find("[data-testid=save-conflict]").exists()).toBe(true);
@@ -289,7 +273,6 @@ function placeCursor(editor: Editor, text: string, offset = 0) {
 
 test("«+ Pieza» with the cursor at the start of a title adds the piece above that one", async () => {
   const { wrapper, puts, editor } = await open();
-  await startEditing(wrapper);
   placeCursor(editor(), "Dos");
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
@@ -301,7 +284,6 @@ test("«+ Pieza» with the cursor at the start of a title adds the piece above t
 
 test("opening a piece from the outline makes «+ Pieza» ignore the old cursor", async () => {
   const { wrapper, editor } = await open();
-  await startEditing(wrapper);
   placeCursor(editor(), "Uno");
   await openPiece(wrapper, 2);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
@@ -331,7 +313,6 @@ test("«+ Pieza» with «Introducción» open adds the piece before the first on
   const { wrapper, puts } = await open({
     script: "Texto suelto.\n\n## 1 Uno\n\ntexto uno\n",
   });
-  await startEditing(wrapper);
   await openPiece(wrapper, 0);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
@@ -345,7 +326,6 @@ test("«+ Pieza» with «Introducción» open adds the piece before the first on
 
 test("pressing «+ Pieza» twice in a row puts the second piece below the first", async () => {
   const { wrapper, editor } = await open();
-  await startEditing(wrapper);
   placeCursor(editor(), "Uno", 3);
   await wrapper.get("[data-testid=add-piece]").trigger("click");
   await flushPromises();
@@ -394,7 +374,6 @@ function emptyTitleAndLeave(editor: Editor, title: string) {
 
 test("emptying the title of a linked piece asks before removing it, and nothing changes meanwhile", async () => {
   const { wrapper, editor } = await open();
-  await startEditing(wrapper);
   emptyTitleAndLeave(editor(), "Dos");
   await flushPromises();
   const dialog = wrapper.get("[data-testid=confirm-dialog]");
@@ -409,7 +388,6 @@ test("emptying the title of a linked piece asks before removing it, and nothing 
 
 test("cancelling gives the title back", async () => {
   const { wrapper, editor } = await open();
-  await startEditing(wrapper);
   emptyTitleAndLeave(editor(), "Dos");
   await flushPromises();
   await wrapper.get("[data-testid=confirm-cancel]").trigger("click");
@@ -420,7 +398,6 @@ test("cancelling gives the title back", async () => {
 
 test("confirming merges the piece into the one above and saves with a dated backup", async () => {
   const { wrapper, editor, puts } = await open();
-  await startEditing(wrapper);
   emptyTitleAndLeave(editor(), "Dos");
   await flushPromises();
   await wrapper.get("[data-testid=confirm-accept]").trigger("click");
@@ -432,7 +409,6 @@ test("confirming merges the piece into the one above and saves with a dated back
 
 test("a piece nobody links to is still merged without asking", async () => {
   const { wrapper, editor } = await open();
-  await startEditing(wrapper);
   emptyTitleAndLeave(editor(), "Tres");
   await flushPromises();
   expect(wrapper.find("[data-testid=confirm-dialog]").exists()).toBe(false);
@@ -441,7 +417,6 @@ test("a piece nobody links to is still merged without asking", async () => {
 
 test("while the dialog is open the rest of the page is inert, Escape works from anywhere and the focus goes back to the button", async () => {
   const { wrapper } = await open();
-  await startEditing(wrapper);
   const button = wrapper.get("[data-testid=delete-piece]")
     .element as HTMLElement;
   button.focus();
@@ -461,7 +436,6 @@ test("while the dialog is open the rest of the page is inert, Escape works from 
 
 test("when the server does not answer, a clear message is shown and the piece buttons are disabled", async () => {
   const { wrapper, editor } = await open({ fail: () => true });
-  await startEditing(wrapper);
   editor().view.dispatch(editor().state.tr.insertText("!", 4));
   await vi.waitFor(
     () => expect(wrapper.find("[data-testid=save-banner]").exists()).toBe(true),

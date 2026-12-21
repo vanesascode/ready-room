@@ -4,6 +4,7 @@ import Heading from "@tiptap/extension-heading";
 import { PIECE_HEADING } from "./pieces";
 
 export const PieceHeading = Heading.extend({
+  marks: "bold italic strike code highlight link",
   addAttributes() {
     return {
       ...this.parent?.(),

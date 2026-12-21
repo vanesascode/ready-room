@@ -11,14 +11,16 @@ import {
 import ConfirmDialog from "./ConfirmDialog.vue";
 import { fetchHealth } from "./health";
 import type { Rejection } from "./pieceGuard";
-import ScriptDocument from "./ScriptDocument.vue";
+import ScriptDocument, { type Formats } from "./ScriptDocument.vue";
 import ScriptOutline from "./ScriptOutline.vue";
+import ShipIcon from "./ShipIcon.vue";
 import { pieceDomId, PREAMBLE_ID, repeatedIds } from "./pieces";
+import { canReadAloud, createReader, localSpanishVoice } from "./readAloud";
 import { hasPreamble, searchPieces } from "./search";
 import { createSaver, type Saver, type SaveState } from "./save";
 import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
 
-const DEFAULT_INTERVIEW = "ejemplo";
+const DEFAULT_INTERVIEW = "demo";
 const interviewId =
   new URLSearchParams(window.location.search).get("entrevista") ??
   DEFAULT_INTERVIEW;
@@ -40,10 +42,54 @@ const pendingDelete = ref<{ id: string; title: string; links: number } | null>(
 const pendingMerge = ref<{ id: string; title: string; links: number } | null>(
   null,
 );
-const editing = ref(false);
+const formats = ref<Formats>({
+  underline: { active: false, allowed: false },
+  highlight: { active: false, allowed: false },
+});
+const interviewing = ref(false);
+const editing = computed(() => !interviewing.value);
+const takeoffButton = ref<HTMLButtonElement | null>(null);
+const landingButton = ref<HTMLButtonElement | null>(null);
 const saveState = ref<SaveState>("idle");
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
 let saver: Saver | null = null;
+
+const readAloudSupported = canReadAloud();
+const reading = ref(false);
+const hasVoice = ref(readAloudSupported && localSpanishVoice() !== null);
+if (readAloudSupported) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    hasVoice.value = localSpanishVoice() !== null;
+  };
+}
+const reader = readAloudSupported
+  ? createReader(() => (reading.value = false))
+  : null;
+
+function toggleReading() {
+  if (reading.value) {
+    reader?.stop();
+    reading.value = false;
+    return;
+  }
+  const first = script.value?.pieces[0]?.id;
+  const from = activeId.value === first ? null : activeId.value;
+  const items = scriptDocument.value?.speechItems(from) ?? [];
+  if (reader && items.length > 0) {
+    reading.value = true;
+    reader.start(items);
+  }
+}
+
+async function setInterviewing(on: boolean) {
+  if (on) {
+    reader?.stop();
+    reading.value = false;
+  }
+  interviewing.value = on;
+  await nextTick();
+  (on ? landingButton : takeoffButton).value?.focus();
+}
 
 const saveMessages: Record<Exclude<SaveState, "idle">, string> = {
   saving: "Guardando…",
@@ -108,7 +154,7 @@ const scriptMessages = computed(() => ({
   loading: "Cargando guion…",
   empty: "Aún no hay guion. Empieza a escribir.",
   ready: "",
-  "not-found": `No existe la entrevista «${interviewId}». Crea los datos de ejemplo con npm run seed:example.`,
+  "not-found": `No existe la entrevista «${interviewId}». Crea su carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example y abre ?entrevista=ejemplo.`,
   error: "No se puede cargar el guion",
 }));
 
@@ -355,6 +401,7 @@ function updateActivePiece(event: Event) {
 
 onBeforeUnmount(() => {
   clearTimeout(searchTimer);
+  reader?.stop();
   saver?.dispose();
   window.removeEventListener("beforeunload", warnBeforeLeaving);
 });
@@ -367,7 +414,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="top">
+  <div v-if="!interviewing" class="top" data-testid="top-bar">
     <div class="elbow" />
     <h1 :title="interviewId">{{ interviewId }}</h1>
     <div class="cap" />
@@ -386,7 +433,7 @@ onMounted(() => {
       esquema y texto
     </label>
     <span
-      v-if="saveState !== 'idle'"
+      v-if="saveState !== 'idle' && !interviewing"
       class="save-status"
       data-testid="save-status"
       :data-state="saveState"
@@ -394,6 +441,36 @@ onMounted(() => {
     >
       {{ saveMessages[saveState] }}
     </span>
+    <button
+      v-if="editing"
+      type="button"
+      class="mode format"
+      data-testid="underline"
+      :aria-pressed="formats.underline.active"
+      :disabled="!formats.underline.allowed"
+      :title="
+        formats.underline.allowed
+          ? 'Subrayar (Ctrl+U)'
+          : 'Los títulos no se subrayan'
+      "
+      @mousedown.prevent
+      @click="scriptDocument?.toggleUnderline()"
+    >
+      Subrayar
+    </button>
+    <button
+      v-if="editing"
+      type="button"
+      class="mode format"
+      data-testid="highlight"
+      :aria-pressed="formats.highlight.active"
+      :disabled="!formats.highlight.allowed"
+      title="Resaltar (Ctrl+Mayús+H)"
+      @mousedown.prevent
+      @click="scriptDocument?.toggleHighlight()"
+    >
+      Resaltar
+    </button>
     <button
       v-if="editing"
       type="button"
@@ -406,13 +483,34 @@ onMounted(() => {
       Borrar pieza
     </button>
     <button
+      v-if="interviewing"
+      ref="landingButton"
+      type="button"
+      class="ship"
+      data-testid="interview-end"
+      aria-label="Salir del modo entrevista"
+      title="Salir del modo entrevista"
+      @click="setInterviewing(false)"
+    >
+      <ShipIcon landing />
+    </button>
+    <button
+      v-else-if="readAloudSupported"
       type="button"
       class="mode"
-      data-testid="mode"
-      :aria-pressed="editing"
-      @click="editing = !editing"
+      data-testid="read-aloud"
+      :aria-pressed="reading"
+      :disabled="!hasVoice"
+      :title="
+        !hasVoice
+          ? 'No hay voz española instalada en este equipo'
+          : reading
+            ? 'Parar la lectura'
+            : 'Leer el guion en voz alta'
+      "
+      @click="toggleReading"
     >
-      {{ editing ? "Leer" : "Editar" }}
+      {{ reading ? "Parar" : "Leer" }}
     </button>
   </div>
   <div
@@ -476,10 +574,18 @@ onMounted(() => {
       >
         + Pieza
       </button>
-      <p v-if="openMs !== null" data-testid="open-time" class="open-time">
+      <p
+        v-if="openMs !== null && !interviewing"
+        data-testid="open-time"
+        class="open-time"
+      >
         Última apertura de pieza: {{ openMs }} ms (máximo 300)
       </p>
-      <p v-if="searchMs !== null" data-testid="search-time" class="open-time">
+      <p
+        v-if="searchMs !== null && !interviewing"
+        data-testid="search-time"
+        class="open-time"
+      >
         Última búsqueda: {{ searchMs }} ms (máximo 200)
       </p>
       <div class="rail" aria-hidden="true"><i /><i /></div>
@@ -523,6 +629,7 @@ onMounted(() => {
         "
         @rejected="rejection = $event"
         @merge-ask="askToMerge"
+        @formats="formats = $event"
       />
     </main>
   </div>
@@ -580,13 +687,25 @@ onMounted(() => {
       Cerrar
     </button>
   </div>
-  <div class="bottom">
+  <div v-if="!interviewing" class="bottom" data-testid="bottom-bar">
     <div class="elbow-b" />
-    <div class="row" aria-hidden="true">
-      <div class="b1" />
-      <div class="b2" />
-      <span class="txt">FLOTA ESTELAR / LCARS</span>
-      <div class="end" />
+    <div class="row">
+      <div class="b1" aria-hidden="true" />
+      <div class="b2" aria-hidden="true" />
+      <span class="txt" aria-hidden="true">FLOTA ESTELAR / LCARS</span>
+      <button
+        v-if="scriptState === 'ready'"
+        ref="takeoffButton"
+        type="button"
+        class="ship"
+        data-testid="interview-start"
+        aria-label="Modo entrevista"
+        title="Modo entrevista: deja solo lo imprescindible"
+        @click="setInterviewing(true)"
+      >
+        <ShipIcon :landing="false" />
+      </button>
+      <div class="end" aria-hidden="true" />
     </div>
   </div>
 </template>

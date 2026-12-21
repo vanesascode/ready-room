@@ -41,31 +41,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("the script opens in reading mode and the button offers to edit", async () => {
+test("the script opens ready to edit, with no button to switch modes", async () => {
   const { wrapper } = await open();
-  const mode = wrapper.get("[data-testid=mode]");
-  expect(mode.text()).toBe("Editar");
-  expect(mode.attributes("aria-pressed")).toBe("false");
-  expect(editable(wrapper)).toBe("false");
-});
-
-test("the mode button switches between editing and reading", async () => {
-  const { wrapper } = await open();
-  const mode = wrapper.get("[data-testid=mode]");
-  await mode.trigger("click");
-  expect(mode.text()).toBe("Leer");
-  expect(mode.attributes("aria-pressed")).toBe("true");
   expect(editable(wrapper)).toBe("true");
-  await mode.trigger("click");
-  expect(mode.text()).toBe("Editar");
-  expect(editable(wrapper)).toBe("false");
+  expect(wrapper.find("[data-testid=mode]").exists()).toBe(false);
 });
 
-test("changing mode without typing sends nothing to the server", async () => {
+test("taking off makes the text read-only and landing makes it editable again", async () => {
+  const { wrapper } = await open();
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  expect(editable(wrapper)).toBe("false");
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
+  expect(editable(wrapper)).toBe("true");
+});
+
+test("taking off and landing without typing sends nothing to the server", async () => {
   const { wrapper, fetchMock } = await open();
-  const mode = wrapper.get("[data-testid=mode]");
-  await mode.trigger("click");
-  await mode.trigger("click");
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
   await flushPromises();
   const writes = fetchMock.mock.calls.filter(
     (call) => (call as unknown[])[1] !== undefined,
@@ -73,15 +66,13 @@ test("changing mode without typing sends nothing to the server", async () => {
   expect(writes).toEqual([]);
 });
 
-test("clicking a link while editing does not jump to the piece", async () => {
+test("clicking a link while editing does not jump to the piece, and after take-off it does", async () => {
   const { wrapper } = await open("## 1 Uno\n\nVer [otra](#99)\n");
-  const link = wrapper.get(".tiptap a");
-  await link.trigger("click");
-  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(true);
-  await wrapper.get("[data-testid=piece-not-found-close]").trigger("click");
-  await wrapper.get("[data-testid=mode]").trigger("click");
   await wrapper.get(".tiptap a").trigger("click");
   expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get(".tiptap a").trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(true);
 });
 
 type PieceEditor = {
@@ -99,7 +90,6 @@ const pieceEditor = (wrapper: ReturnType<typeof mount>) =>
   (wrapper.get(".tiptap").element as unknown as { editor: PieceEditor }).editor;
 
 async function tryToPastePiece(wrapper: ReturnType<typeof mount>) {
-  await wrapper.get("[data-testid=mode]").trigger("click");
   pieceEditor(wrapper).commands.insertContent("## 7 Pegada\n\ntexto", {
     contentType: "markdown",
   });

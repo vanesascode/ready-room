@@ -13,6 +13,12 @@ import {
   piecesLinkingTo,
 } from "./pieceOps";
 import { pieceIdFromHref } from "./pieces";
+import { speechItems } from "./readAloud";
+
+export type Formats = Record<
+  "underline" | "highlight",
+  { active: boolean; allowed: boolean }
+>;
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
 const emit = defineEmits<{
@@ -20,6 +26,7 @@ const emit = defineEmits<{
   edited: [];
   rejected: [kind: Rejection];
   mergeAsk: [id: string, title: string, links: number];
+  formats: [state: Formats];
 }>();
 
 const element = ref<HTMLElement | null>(null);
@@ -43,11 +50,34 @@ onMounted(() => {
     onSelectionUpdate: () => {
       cursorPlaced = true;
     },
+    onCreate: ({ editor: current }) => reportFormats(current),
+    onTransaction: ({ editor: current }) => reportFormats(current),
   });
 });
 
+function reportFormats(current: Editor) {
+  emit("formats", {
+    underline: {
+      active: current.isActive("underline"),
+      allowed: current.can().toggleUnderline(),
+    },
+    highlight: {
+      active: current.isActive("highlight"),
+      allowed: current.can().toggleHighlight(),
+    },
+  });
+}
+
 defineExpose({
   getMarkdown: () => editor?.getMarkdown() ?? null,
+  speechItems: (fromPieceId: string | null) =>
+    editor ? speechItems(editor.state.doc, fromPieceId) : [],
+  toggleUnderline() {
+    editor?.chain().focus().toggleUnderline().run();
+  },
+  toggleHighlight() {
+    editor?.chain().focus().toggleHighlight().run();
+  },
   forgetCursor() {
     cursorPlaced = false;
   },

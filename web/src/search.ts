@@ -8,6 +8,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
 const LINE_PREFIX =
   /^ {0,3}(?:(?:>[ \t]?)+|#{1,6}[ \t]+|[-*+][ \t]+|\d+[.)][ \t]+)+/;
+const MARKDOWN_ESCAPE = /\\([\\`*_{}[\]()#+\-.!|>~=])/g;
 const INLINE_MARKS = /\*+|~~|`+|__+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu;
 
 export function normalize(text: string): string {
@@ -35,6 +36,10 @@ function visibleText(markdown: string): string {
     .map((line) => line.replace(LINE_PREFIX, ""))
     .join(" ")
     .replace(LINK, "$1")
+    .replace(MARKDOWN_ESCAPE, "$1")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(INLINE_MARKS, "")
     .replace(/\s+/g, " ")
     .trim();

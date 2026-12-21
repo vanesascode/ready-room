@@ -46,6 +46,12 @@ async function open(search = "") {
   return wrapper;
 }
 
+async function openInInterview() {
+  const wrapper = await open();
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  return wrapper;
+}
+
 const scriptText = (wrapper: ReturnType<typeof mount>) =>
   wrapper.get("[data-testid=script-state]").text();
 
@@ -78,10 +84,10 @@ test("shows loading while the script has not arrived", () => {
   expect(scriptText(wrapper)).toBe("Cargando guion…");
 });
 
-test("loads the example interview by default and shows its outline and text", async () => {
+test("loads the demo interview by default and shows its outline and text", async () => {
   const fetchMock = stubServer(HEALTH_OK, twoPieces());
   const wrapper = await open();
-  expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/ejemplo/guion");
+  expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/demo/guion");
   expect(
     wrapper.findAll("[data-testid=outline-item]").map((link) => link.text()),
   ).toEqual(["Uno", "Dos"]);
@@ -95,9 +101,9 @@ test("loads the example interview by default and shows its outline and text", as
   expect(wrapper.find("[data-testid=script-state]").exists()).toBe(false);
 });
 
-test("the document cannot be edited", async () => {
+test("after take-off the document cannot be edited", async () => {
   stubServer(HEALTH_OK, twoPieces());
-  const wrapper = await open();
+  const wrapper = await openInInterview();
   expect(
     wrapper
       .get("[data-testid=script-document] [contenteditable]")
@@ -237,7 +243,7 @@ test("clicking a piece makes it active and shows how long opening took", async (
 
 test("the header shows the name of the open interview", async () => {
   stubServer(HEALTH_OK, twoPieces());
-  expect((await open()).get("h1").text()).toBe("ejemplo");
+  expect((await open()).get("h1").text()).toBe("demo");
   expect((await open("?entrevista=mi-prueba")).get("h1").text()).toBe(
     "mi-prueba",
   );
@@ -270,7 +276,7 @@ test("a server error on the script shows an error and keeps the page up", async 
   expect(wrapper.get("[data-testid=script-state]").attributes("role")).toBe(
     "status",
   );
-  expect(wrapper.get("h1").text()).toBe("ejemplo");
+  expect(wrapper.get("h1").text()).toBe("demo");
 });
 
 function searchable(): Reply {
@@ -459,11 +465,11 @@ function linked(): Reply {
   };
 }
 
-test("a link to an existing piece opens it", async () => {
+test("after take-off, a link to an existing piece opens it", async () => {
   stubServer(HEALTH_OK, linked());
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;
-  const wrapper = await open();
+  const wrapper = await openInInterview();
   await wrapper
     .get("[data-testid=script-document] [href='#2']")
     .trigger("click");
@@ -472,11 +478,11 @@ test("a link to an existing piece opens it", async () => {
   expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
 });
 
-test("a link to a missing piece says so and leaves the view where it was", async () => {
+test("after take-off, a link to a missing piece says so and leaves the view where it was", async () => {
   stubServer(HEALTH_OK, linked());
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;
-  const wrapper = await open();
+  const wrapper = await openInInterview();
   await wrapper
     .get("[data-testid=script-document] [href='#99']")
     .trigger("click");
@@ -495,10 +501,10 @@ test("a link to a missing piece says so and leaves the view where it was", async
   expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
 });
 
-test("the missing-piece notice can be closed", async () => {
+test("after take-off, the missing-piece notice can be closed", async () => {
   stubServer(HEALTH_OK, linked());
   Element.prototype.scrollIntoView = vi.fn();
-  const wrapper = await open();
+  const wrapper = await openInInterview();
   await wrapper
     .get("[data-testid=script-document] [href='#99']")
     .trigger("click");

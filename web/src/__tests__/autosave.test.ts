@@ -60,7 +60,6 @@ async function openEditing() {
   const wrapper = mount(App, { attachTo: document.body });
   mounted.push(wrapper);
   await flushPromises();
-  await wrapper.get("[data-testid=mode]").trigger("click");
   vi.useFakeTimers();
   const editor = (
     wrapper.findComponent(ScriptDocument).vm as unknown as { editor: Editor }
@@ -182,15 +181,15 @@ test("the browser warns before closing only while there is unsaved text", async 
   expect(leave()).toBe(false);
 });
 
-test("text typed in editing mode is saved even if reading mode is chosen before the wait ends", async () => {
+test("text typed while editing is saved even if the interview starts before the wait ends", async () => {
   const puts = stubServer(() => saved("r1"));
   const { wrapper, editor } = await openEditing();
   editor.commands.focus("end", { scrollIntoView: false });
   editor.commands.insertContent("pendiente");
-  await wrapper.get("[data-testid=mode]").trigger("click");
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
   await vi.advanceTimersByTimeAsync(1000);
   expect(puts).toHaveLength(1);
   expect(puts[0].markdown).toContain("pendiente");
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
   expect(status(wrapper).text()).toBe("Guardado");
-  expect(wrapper.get("[data-testid=mode]").text()).toBe("Editar");
 });

@@ -64,7 +64,7 @@ Si falla con "puerto en uso", hay otro servidor abierto en el 8000: ciérralo.
 ### Leer un guion
 
 1. **Datos de ejemplo:** `npm run seed:example` crea la entrevista `ejemplo` en tu carpeta de datos, con un guion ficticio de 18 piezas. Si ya existe, no la toca y lo dice.
-2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre `ejemplo`. La parte de la dirección antes del `?` no elige nada.
+2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre `demo`; si no existe, la app lo dice y propone crear `ejemplo` y abrirla con `?entrevista=ejemplo`. La parte de la dirección antes del `?` no elige nada.
 3. **Cuál has abierto:** su nombre aparece como título de la cabecera.
 
 Para probar otro guion, crea otra carpeta con su `guion.md` y abre su dirección.
