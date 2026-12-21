@@ -1,4 +1,4 @@
-import { PREAMBLE_ID } from "./pieces";
+import { PREAMBLE_ID } from "../pieces/pieces";
 
 export type DropPosition = "before" | "after";
 

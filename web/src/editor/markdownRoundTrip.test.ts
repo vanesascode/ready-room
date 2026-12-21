@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, test } from "vitest";
 
-import { editorExtensions } from "../editorExtensions";
+import { editorExtensions } from "./editorExtensions";
 
 const editors: Editor[] = [];
 

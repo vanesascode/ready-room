@@ -8,17 +8,26 @@ import {
   watch,
 } from "vue";
 
-import ConfirmDialog from "./ConfirmDialog.vue";
-import { fetchHealth } from "./health";
-import type { Rejection } from "./pieceGuard";
-import ScriptDocument, { type Formats } from "./ScriptDocument.vue";
-import ScriptOutline from "./ScriptOutline.vue";
-import ShipIcon from "./ShipIcon.vue";
-import { pieceDomId, PREAMBLE_ID, repeatedIds } from "./pieces";
-import { canReadAloud, createReader, localSpanishVoice } from "./readAloud";
-import { hasPreamble, searchPieces } from "./search";
-import { createSaver, type Saver, type SaveState } from "./save";
-import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
+import ConfirmDialog from "./shared/ConfirmDialog.vue";
+import { fetchHealth } from "./api/health";
+import type { Rejection } from "./editor/pieceGuard";
+import ScriptDocument, { type Formats } from "./editor/ScriptDocument.vue";
+import ScriptOutline from "./outline/ScriptOutline.vue";
+import ShipIcon from "./shared/ShipIcon.vue";
+import { pieceDomId, PREAMBLE_ID, repeatedIds } from "./pieces/pieces";
+import {
+  canReadAloud,
+  createReader,
+  localSpanishVoice,
+} from "./read-aloud/readAloud";
+import { hasPreamble, searchPieces } from "./search/search";
+import { createSaver, type Saver, type SaveState } from "./api/save";
+import {
+  fetchScript,
+  saveScript,
+  ScriptNotFound,
+  type Script,
+} from "./api/script";
 
 const DEFAULT_INTERVIEW = "demo";
 const interviewId =

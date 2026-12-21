@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, test } from "vitest";
 
-import { editorExtensions } from "../editorExtensions";
+import { editorExtensions } from "../editor/editorExtensions";
 import {
   addPiece,
   deletePiece,
@@ -10,7 +10,7 @@ import {
   movePieceBy,
   nextFreeId,
   piecesLinkingTo,
-} from "../pieceOps";
+} from "./pieceOps";
 
 const SCRIPT = [
   "## 1 Apertura",

@@ -11,9 +11,9 @@ import {
   movePiece,
   movePieceBy,
   piecesLinkingTo,
-} from "./pieceOps";
-import { pieceIdFromHref } from "./pieces";
-import { speechItems } from "./readAloud";
+} from "../pieces/pieceOps";
+import { pieceIdFromHref } from "../pieces/pieces";
+import { speechItems } from "../read-aloud/readAloud";
 
 export type Formats = Record<
   "underline" | "highlight",

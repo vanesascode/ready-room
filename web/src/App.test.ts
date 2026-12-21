@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
 
-import App from "../App.vue";
+import App from "./App.vue";
 
 type Reply = { status: number; body?: unknown } | Error;
 

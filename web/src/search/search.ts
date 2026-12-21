@@ -1,5 +1,5 @@
-import { PREAMBLE_ID, PREAMBLE_TITLE } from "./pieces";
-import type { Piece } from "./script";
+import { PREAMBLE_ID, PREAMBLE_TITLE } from "../pieces/pieces";
+import type { Piece } from "../api/script";
 
 export type SearchScope = "titles" | "titles+body";
 

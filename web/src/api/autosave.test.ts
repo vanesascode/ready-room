@@ -3,8 +3,8 @@ import type { Editor } from "@tiptap/core";
 import { afterEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
-import { addPiece } from "../pieceOps";
-import ScriptDocument from "../ScriptDocument.vue";
+import { addPiece } from "../pieces/pieceOps";
+import ScriptDocument from "../editor/ScriptDocument.vue";
 
 type Put = { revision: string; markdown: string };
 

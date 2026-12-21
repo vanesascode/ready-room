@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { pieceBodies, searchPieces } from "../search";
-import type { Piece } from "../script";
+import { pieceBodies, searchPieces } from "./search";
+import type { Piece } from "../api/script";
 
 const markdown = [
   "## 1 Introducción",

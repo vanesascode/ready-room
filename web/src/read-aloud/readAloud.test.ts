@@ -3,8 +3,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
-import { editorExtensions } from "../editorExtensions";
-import { createReader, speechItems, TITLE_PAUSE_MS } from "../readAloud";
+import { editorExtensions } from "../editor/editorExtensions";
+import { createReader, speechItems, TITLE_PAUSE_MS } from "./readAloud";
 
 const editors: Editor[] = [];
 

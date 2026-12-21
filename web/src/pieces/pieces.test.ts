@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import cases from "../../../shared/piece-heading-cases.json";
-import { PIECE_HEADING, pieceIdFromHref } from "../pieces";
+import { PIECE_HEADING, pieceIdFromHref } from "./pieces";
 
 test.each(cases)(
   "piece headings agree with the shared cases: $heading",
