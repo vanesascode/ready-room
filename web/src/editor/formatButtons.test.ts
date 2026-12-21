@@ -4,7 +4,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
-import ScriptDocument from "../ScriptDocument.vue";
+import ScriptDocument from "./ScriptDocument.vue";
 
 const SCRIPT = "## 1 Uno\n\nTexto con palabra clave.\n";
 

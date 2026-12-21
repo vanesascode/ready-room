@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-import { pieceDomId } from "./pieces";
+import { pieceDomId } from "../pieces/pieces";
 
 export function pieceMarks() {
   return Extension.create({

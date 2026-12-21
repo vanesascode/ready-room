@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { scrollTopToReveal } from "../outlineScroll";
+import { scrollTopToReveal } from "./outlineScroll";
 
 test("an item above the view scrolls up to it", () => {
   expect(scrollTopToReveal(40, 20, 100, 200)).toBe(40);

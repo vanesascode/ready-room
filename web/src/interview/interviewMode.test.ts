@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { afterEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
-import ScriptDocument from "../ScriptDocument.vue";
+import ScriptDocument from "../editor/ScriptDocument.vue";
 
 const SCRIPT = "## 1 Uno\n\nTexto uno.\n\n## 2 Dos\n\nTexto dos.\n";
 

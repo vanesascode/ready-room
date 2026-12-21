@@ -2,8 +2,8 @@ import { Extension } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state";
 
-import { listPieces, PIECE_ACTION, piecesLinkingTo } from "./pieceOps";
-import { PIECE_DRAG_TYPE, PIECE_HEADING } from "./pieces";
+import { listPieces, PIECE_ACTION, piecesLinkingTo } from "../pieces/pieceOps";
+import { PIECE_DRAG_TYPE, PIECE_HEADING } from "../pieces/pieces";
 
 export type Rejection = "create" | "change";
 

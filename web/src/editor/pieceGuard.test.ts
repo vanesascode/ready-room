@@ -2,9 +2,14 @@ import { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { editorExtensions } from "../editorExtensions";
-import { addPiece, deletePiece, listPieces, movePiece } from "../pieceOps";
-import { pieceGuard, type Rejection } from "../pieceGuard";
+import { editorExtensions } from "./editorExtensions";
+import {
+  addPiece,
+  deletePiece,
+  listPieces,
+  movePiece,
+} from "../pieces/pieceOps";
+import { pieceGuard, type Rejection } from "./pieceGuard";
 
 const SCRIPT = "## 1 Uno\n\nTexto uno.\n\n## 2 Dos\n\nTexto dos.\n";
 

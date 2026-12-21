@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { dropBeforeId, dropPosition } from "../outlineDrag";
+import { dropBeforeId, dropPosition } from "./outlineDrag";
 
 test("the upper half of an item means before it and the lower half after it", () => {
   expect(dropPosition(100, 100, 20)).toBe("before");

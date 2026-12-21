@@ -3,8 +3,8 @@ import { computed, nextTick, ref, watch } from "vue";
 
 import { dropBeforeId, dropPosition, type DropPosition } from "./outlineDrag";
 import { scrollTopToReveal } from "./outlineScroll";
-import { PIECE_DRAG_TYPE, pieceDomId, PREAMBLE_ID } from "./pieces";
-import type { Piece } from "./script";
+import { PIECE_DRAG_TYPE, pieceDomId, PREAMBLE_ID } from "../pieces/pieces";
+import type { Piece } from "../api/script";
 
 const props = defineProps<{
   pieces: Piece[];

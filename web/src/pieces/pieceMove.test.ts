@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import App from "../App.vue";
-import ScriptDocument from "../ScriptDocument.vue";
+import ScriptDocument from "../editor/ScriptDocument.vue";
 
 type Put = { revision: string; markdown: string; backup?: boolean };
 

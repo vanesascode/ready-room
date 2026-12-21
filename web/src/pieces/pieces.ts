@@ -1,4 +1,4 @@
-import type { Piece } from "./script";
+import type { Piece } from "../api/script";
 
 export const PREAMBLE_ID = "inicio";
 export const PREAMBLE_TITLE = "Introducción";

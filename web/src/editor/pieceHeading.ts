@@ -1,7 +1,7 @@
 import { textblockTypeInputRule } from "@tiptap/core";
 import Heading from "@tiptap/extension-heading";
 
-import { PIECE_HEADING } from "./pieces";
+import { PIECE_HEADING } from "../pieces/pieces";
 
 export const PieceHeading = Heading.extend({
   marks: "bold italic strike code highlight link",
