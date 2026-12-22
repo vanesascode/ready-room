@@ -3,6 +3,13 @@ import { Editor } from "@tiptap/core";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { editorExtensions } from "./editorExtensions";
+import type { HighlightColor } from "./highlightColors";
+import {
+  applyFormat,
+  formatsOf,
+  type FormatName,
+  type Formats,
+} from "./formats";
 import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
 import {
   addPiece,
@@ -14,11 +21,6 @@ import {
 } from "../pieces/pieceOps";
 import { pieceIdFromHref } from "../pieces/pieces";
 import { speechItems } from "../read-aloud/readAloud";
-
-export type Formats = Record<
-  "underline" | "highlight",
-  { active: boolean; allowed: boolean }
->;
 
 const props = defineProps<{ markdown: string; editable: boolean }>();
 const emit = defineEmits<{
@@ -56,27 +58,20 @@ onMounted(() => {
 });
 
 function reportFormats(current: Editor) {
-  emit("formats", {
-    underline: {
-      active: current.isActive("underline"),
-      allowed: current.can().toggleUnderline(),
-    },
-    highlight: {
-      active: current.isActive("highlight"),
-      allowed: current.can().toggleHighlight(),
-    },
-  });
+  emit("formats", formatsOf(current));
 }
 
 defineExpose({
   getMarkdown: () => editor?.getMarkdown() ?? null,
   speechItems: (fromPieceId: string | null) =>
     editor ? speechItems(editor.state.doc, fromPieceId) : [],
-  toggleUnderline() {
-    editor?.chain().focus().toggleUnderline().run();
+  toggleFormat(name: FormatName) {
+    if (editor) {
+      applyFormat(editor, name);
+    }
   },
-  toggleHighlight() {
-    editor?.chain().focus().toggleHighlight().run();
+  setHighlightColor(color: HighlightColor) {
+    editor?.chain().focus().setHighlight({ color }).run();
   },
   forgetCursor() {
     cursorPlaced = false;

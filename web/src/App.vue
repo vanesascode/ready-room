@@ -3,7 +3,8 @@ import { computed, ref } from "vue";
 
 import { useScript } from "./api/useScript";
 import type { Rejection } from "./editor/pieceGuard";
-import ScriptDocument, { type Formats } from "./editor/ScriptDocument.vue";
+import { noFormats, type Formats } from "./editor/formats";
+import ScriptDocument from "./editor/ScriptDocument.vue";
 import { useInterviewMode } from "./interview/useInterviewMode";
 import AppBottomBar from "./layout/AppBottomBar.vue";
 import AppNotices from "./layout/AppNotices.vue";
@@ -19,10 +20,7 @@ import ConfirmDialog from "./shared/ConfirmDialog.vue";
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
 const toolbar = ref<InstanceType<typeof AppToolbar> | null>(null);
 const bottomBar = ref<InstanceType<typeof AppBottomBar> | null>(null);
-const formats = ref<Formats>({
-  underline: { active: false, allowed: false },
-  highlight: { active: false, allowed: false },
-});
+const formats = ref<Formats>(noFormats());
 const rejection = ref<Rejection | null>(null);
 
 const {
@@ -113,6 +111,11 @@ const scriptMessages = computed(() => ({
 
 const duplicateIds = computed(() => repeatedIds(script.value?.pieces ?? []));
 
+function showFormats(state: Formats) {
+  formats.value = state;
+  toolbar.value?.closeColors();
+}
+
 function onEdited() {
   rejection.value = null;
   saver.value?.edited();
@@ -138,8 +141,8 @@ function onEdited() {
     :read-aloud-supported="readAloudSupported"
     :reading="reading"
     :has-voice="hasVoice"
-    @underline="scriptDocument?.toggleUnderline()"
-    @highlight="scriptDocument?.toggleHighlight()"
+    @format="scriptDocument?.toggleFormat($event)"
+    @highlight-color="scriptDocument?.setHighlightColor($event)"
     @delete-piece="askToDelete"
     @land="setInterviewing(false)"
     @toggle-reading="toggleReading"
@@ -237,7 +240,7 @@ function onEdited() {
         @edited="onEdited"
         @rejected="rejection = $event"
         @merge-ask="askToMerge"
-        @formats="formats = $event"
+        @formats="showFormats"
       />
     </main>
   </div>

@@ -167,6 +167,12 @@ test("characters escaped when saving are searched as typed", () => {
   expect(found("\\- spec first", "- spec first")).toBe(1);
   expect(found("1\\. uno", "1. uno")).toBe(1);
   expect(found("R&amp;D y a &lt; b", "R&D y a < b")).toBe(1);
+  expect(
+    found(
+      'una <mark data-color="pink">frase</mark> <u>de</u> color',
+      "una frase de color",
+    ),
+  ).toBe(1);
 });
 
 test("a phrase split over two lines is found as one phrase", () => {

@@ -167,3 +167,126 @@ test("a highlighted word opens highlighted, is saved unchanged and the button re
   expect(editor().getMarkdown()).toContain("Texto con palabra clave.");
   expect(button.attributes("aria-pressed")).toBe("false");
 });
+
+test.each([["italic", "Texto con *palabra* clave."]])(
+  "the %s button formats the selected words, is saved as Markdown and removes it",
+  async (testId, saved) => {
+    const { wrapper, editor } = await open();
+    select(editor(), "palabra");
+    await flushPromises();
+    const button = wrapper.get(`[data-testid=${testId}]`);
+    await button.trigger("click");
+    expect(editor().getMarkdown()).toContain(saved);
+    expect(button.attributes("aria-pressed")).toBe("true");
+    await button.trigger("click");
+    expect(editor().getMarkdown()).toContain("Texto con palabra clave.");
+    expect(button.attributes("aria-pressed")).toBe("false");
+  },
+);
+
+test.each([
+  ["bullet-list", "- Texto con palabra clave."],
+  ["blockquote", "> Texto con palabra clave."],
+])(
+  "the %s button turns the paragraph into it, is saved as Markdown and undoes it",
+  async (testId, saved) => {
+    const { wrapper, editor } = await open();
+    select(editor(), "palabra");
+    await flushPromises();
+    const button = wrapper.get(`[data-testid=${testId}]`);
+    await button.trigger("click");
+    expect(editor().getMarkdown()).toContain(saved);
+    expect(button.attributes("aria-pressed")).toBe("true");
+    await button.trigger("click");
+    expect(editor().getMarkdown()).toContain("\nTexto con palabra clave.");
+    expect(button.attributes("aria-pressed")).toBe("false");
+  },
+);
+
+test.each([
+  ["bullet-list", "Los títulos no pueden ser una lista"],
+  ["blockquote", "Los títulos no pueden ser una cita"],
+])("a piece title cannot become a %s and says why", async (testId, reason) => {
+  const { wrapper, editor } = await open();
+  select(editor(), "Uno");
+  await flushPromises();
+  const button = wrapper.get(`[data-testid=${testId}]`);
+  expect(button.attributes("disabled")).toBeDefined();
+  expect(button.attributes("title")).toBe(reason);
+  expect(editor().getMarkdown()).toContain("## 1 Uno\n\nTexto");
+});
+
+test.each(["italic", "bullet-list", "blockquote"])(
+  "the %s button has its name for screen readers and is hidden after take-off",
+  async (testId) => {
+    const { wrapper } = await open();
+    expect(
+      wrapper.get(`[data-testid=${testId}]`).attributes("aria-label"),
+    ).not.toBe("");
+    await wrapper.get("[data-testid=interview-start]").trigger("click");
+    expect(wrapper.find(`[data-testid=${testId}]`).exists()).toBe(false);
+  },
+);
+
+test("there is no bold button, but Ctrl+B still makes bold text", async () => {
+  const { wrapper, editor } = await open();
+  expect(wrapper.find("[data-testid=bold]").exists()).toBe(false);
+  select(editor(), "clave");
+  editor().view.dom.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true }),
+  );
+  expect(editor().getMarkdown()).toContain("**clave**");
+});
+
+test("«Resaltar» highlights in blue and opens the colours; another colour changes it and closes them", async () => {
+  const { wrapper, editor } = await open();
+  select(editor(), "palabra");
+  await flushPromises();
+  await wrapper.get("[data-testid=highlight]").trigger("click");
+  expect(editor().getMarkdown()).toContain("Texto con ==palabra== clave.");
+  const menu = wrapper.get("[data-testid=highlight-colors]");
+  expect(
+    menu
+      .findAll("[role=menuitem]")
+      .map((item) => item.attributes("aria-label")),
+  ).toEqual(["Azul", "Rosa", "Lila", "Amarillo", "Naranja"]);
+  await wrapper.get("[data-testid=highlight-pink]").trigger("click");
+  expect(editor().getMarkdown()).toContain(
+    'Texto con <mark data-color="pink">palabra</mark> clave.',
+  );
+  expect(wrapper.find("[data-testid=highlight-colors]").exists()).toBe(false);
+});
+
+test("going on writing without choosing closes the colours and leaves it blue", async () => {
+  const { wrapper, editor } = await open();
+  select(editor(), "palabra");
+  await flushPromises();
+  await wrapper.get("[data-testid=highlight]").trigger("click");
+  expect(wrapper.find("[data-testid=highlight-colors]").exists()).toBe(true);
+  const end = editor().state.doc.content.size - 1;
+  editor().view.dispatch(editor().state.tr.insertText(" más", end));
+  await flushPromises();
+  expect(wrapper.find("[data-testid=highlight-colors]").exists()).toBe(false);
+  expect(editor().getMarkdown()).toContain("Texto con ==palabra== clave. más");
+});
+
+test("Escape closes the colours", async () => {
+  const { wrapper, editor } = await open();
+  select(editor(), "palabra");
+  await flushPromises();
+  await wrapper.get("[data-testid=highlight]").trigger("click");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await flushPromises();
+  expect(wrapper.find("[data-testid=highlight-colors]").exists()).toBe(false);
+});
+
+test("«Resaltar» on highlighted words of any colour removes it without opening the colours", async () => {
+  const { wrapper, editor } = await open(
+    '## 1 Uno\n\nTexto con <mark data-color="lilac">palabra</mark> clave.\n',
+  );
+  select(editor(), "palabra");
+  await flushPromises();
+  await wrapper.get("[data-testid=highlight]").trigger("click");
+  expect(editor().getMarkdown()).toContain("Texto con palabra clave.");
+  expect(wrapper.find("[data-testid=highlight-colors]").exists()).toBe(false);
+});

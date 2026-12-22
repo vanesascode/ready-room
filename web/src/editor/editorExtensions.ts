@@ -4,6 +4,11 @@ import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 
+import {
+  DEFAULT_HIGHLIGHT,
+  highlightColor,
+  paletteVariable,
+} from "./highlightColors";
 import { PieceHeading } from "./pieceHeading";
 import { pieceMarks } from "./pieceMarks";
 
@@ -17,6 +22,32 @@ const SafeParagraph = Paragraph.extend({
   },
 });
 
+const ColoredHighlight = Highlight.extend({
+  addAttributes() {
+    return {
+      color: {
+        default: DEFAULT_HIGHLIGHT,
+        parseHTML: (element) =>
+          highlightColor(element.getAttribute("data-color")),
+        renderHTML: (attributes) => {
+          const color = highlightColor(attributes.color);
+          return {
+            "data-color": color,
+            style: `--highlight: ${paletteVariable(color)}`,
+          };
+        },
+      },
+    };
+  },
+  renderMarkdown(node, helpers) {
+    const color = highlightColor(node.attrs?.color);
+    const text = helpers.renderChildren(node);
+    return color === DEFAULT_HIGHLIGHT
+      ? `==${text}==`
+      : `<mark data-color="${color}">${text}</mark>`;
+  },
+});
+
 export function editorExtensions() {
   return [
     StarterKit.configure({
@@ -27,7 +58,7 @@ export function editorExtensions() {
     }),
     SafeParagraph,
     PieceHeading,
-    Highlight,
+    ColoredHighlight,
     TableKit,
     Markdown,
     pieceMarks(),
