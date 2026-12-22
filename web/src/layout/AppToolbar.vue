@@ -8,12 +8,17 @@ import {
   paletteVariable,
   type HighlightColor,
 } from "../editor/highlightColors";
+import type { LinkState, LinkTarget } from "../links/links";
+import PiecePicker from "../links/PiecePicker.vue";
 import ShipIcon from "../shared/ShipIcon.vue";
 
 defineProps<{
   saveState: SaveState;
   interviewing: boolean;
   formats: Formats;
+  link: LinkState;
+  linkOpen: boolean;
+  linkTargets: LinkTarget[];
   canEditPieces: boolean;
   readAloudSupported: boolean;
   reading: boolean;
@@ -23,6 +28,9 @@ defineProps<{
 const emit = defineEmits<{
   format: [name: FormatName];
   highlightColor: [color: HighlightColor];
+  toggleLink: [];
+  linkTo: [id: string];
+  closeLink: [backToText: boolean];
   deletePiece: [];
   land: [];
   toggleReading: [];
@@ -73,7 +81,7 @@ const FORMAT_BUTTONS: {
   {
     name: "underline",
     testId: "underline",
-    text: "Subrayar",
+    text: "S",
     label: "Subrayar",
     title: "Subrayar (Ctrl+U)",
     blocked: "Los títulos no se subrayan",
@@ -192,6 +200,28 @@ defineExpose({
             @click="emit('highlightColor', color.name)"
           />
         </div>
+      </span>
+      <span class="format-wrap">
+        <button
+          type="button"
+          class="mode format"
+          data-testid="link"
+          aria-haspopup="listbox"
+          :aria-expanded="linkOpen"
+          :disabled="link.blocked !== null"
+          :title="link.blocked ?? 'Enlazar a una pieza (Ctrl+K)'"
+          @mousedown.prevent
+          @click="emit('toggleLink')"
+        >
+          Enlazar
+        </button>
+        <PiecePicker
+          v-if="linkOpen"
+          :targets="linkTargets"
+          :replacing="link.replacing"
+          @choose="emit('linkTo', $event)"
+          @close="emit('closeLink', $event)"
+        />
       </span>
       <button
         type="button"

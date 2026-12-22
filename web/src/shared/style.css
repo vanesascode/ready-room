@@ -303,6 +303,84 @@ body {
 .search .mode.format-italic {
   font-style: italic;
 }
+.search .mode.format-underline {
+  text-decoration: underline;
+}
+.piece-picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(280px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.search .piece-picker input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.piece-picker ul {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.piece-picker li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+.piece-picker li[aria-selected="true"],
+.piece-picker li:hover {
+  color: var(--on-primary);
+  background: var(--orange);
+}
+.piece-picker .picker-note {
+  margin: 6px 4px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.piece-picker .picker-replace {
+  margin: 0 4px 8px;
+}
+.link-menu {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.link-menu button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 14px;
+  font: 500 14px/1 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-primary);
+  background: var(--lilac);
+  cursor: pointer;
+}
+.link-menu .link-change {
+  background: var(--blue);
+}
+.link-menu .link-remove {
+  background: var(--salmon);
+}
+.link-menu button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
 .format-wrap {
   position: relative;
   display: inline-flex;

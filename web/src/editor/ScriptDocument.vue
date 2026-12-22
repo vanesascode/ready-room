@@ -12,6 +12,17 @@ import {
 } from "./formats";
 import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
 import {
+  linkShortcut,
+  linkState,
+  linkTargets,
+  linkTo,
+  pieceTitle,
+  removeLink,
+  selectLink,
+  type LinkMenuInfo,
+  type LinkState,
+} from "../links/links";
+import {
   addPiece,
   deletePiece,
   listPieces,
@@ -29,6 +40,9 @@ const emit = defineEmits<{
   rejected: [kind: Rejection];
   mergeAsk: [id: string, title: string, links: number];
   formats: [state: Formats];
+  link: [state: LinkState];
+  linkShortcut: [];
+  linkMenu: [info: LinkMenuInfo];
 }>();
 
 const element = ref<HTMLElement | null>(null);
@@ -44,6 +58,7 @@ onMounted(() => {
         (kind) => emit("rejected", kind),
         (id, title, links) => emit("mergeAsk", id, title, links),
       ),
+      linkShortcut(() => emit("linkShortcut")),
     ],
     content: props.markdown,
     contentType: "markdown",
@@ -59,6 +74,7 @@ onMounted(() => {
 
 function reportFormats(current: Editor) {
   emit("formats", formatsOf(current));
+  emit("link", linkState(current));
 }
 
 defineExpose({
@@ -72,6 +88,25 @@ defineExpose({
   },
   setHighlightColor(color: HighlightColor) {
     editor?.chain().focus().setHighlight({ color }).run();
+  },
+  linkTargets: () => (editor ? linkTargets(editor) : []),
+  linkTo(id: string) {
+    if (editor) {
+      linkTo(editor, id);
+    }
+  },
+  selectLink() {
+    if (editor) {
+      selectLink(editor);
+    }
+  },
+  removeLink() {
+    if (editor) {
+      removeLink(editor);
+    }
+  },
+  focusText() {
+    editor?.commands.focus(null, { scrollIntoView: false });
   },
   forgetCursor() {
     cursorPlaced = false;
@@ -163,15 +198,23 @@ watch(
 
 onBeforeUnmount(() => editor?.destroy());
 
-function followLink(event: MouseEvent) {
-  if (props.editable) {
-    return;
-  }
+function clickLink(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest("a");
   const id = pieceIdFromHref(link?.getAttribute("href") ?? null);
-  if (id !== null) {
-    event.preventDefault();
+  if (!link || id === null) {
+    return;
+  }
+  event.preventDefault();
+  if (!props.editable) {
     emit("followLink", id);
+  } else if (editor?.state.selection.empty) {
+    const box = link.getBoundingClientRect();
+    emit("linkMenu", {
+      id,
+      title: pieceTitle(editor, id),
+      top: box.bottom,
+      left: box.left,
+    });
   }
 }
 </script>
@@ -181,6 +224,6 @@ function followLink(event: MouseEvent) {
     ref="element"
     class="script-document"
     data-testid="script-document"
-    @click="followLink"
+    @click="clickLink"
   />
 </template>
