@@ -1,6 +1,8 @@
 import { Editor } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, expect, test } from "vitest";
 
+import example from "../../../server/src/server/example/example-script.md?raw";
 import { editorExtensions } from "./editorExtensions";
 
 const editors: Editor[] = [];
@@ -105,4 +107,66 @@ test("an unknown highlight colour opens and is saved as the default blue", () =>
     '## 1 Uno\n\nUn <mark data-color="verde">color raro</mark>.\n',
   );
   expect(editor.getMarkdown()).toContain("Un ==color raro==.");
+});
+
+function selectText(editor: Editor, text: string) {
+  let from = -1;
+  editor.state.doc.descendants((node, pos) => {
+    if (from === -1 && node.isText && node.text?.includes(text)) {
+      from = pos + node.text.indexOf(text);
+    }
+  });
+  editor.view.dispatch(
+    editor.state.tr.setSelection(
+      TextSelection.create(editor.state.doc, from, from + text.length),
+    ),
+  );
+}
+
+test("A19: bold, italic, list, quote and highlight are saved as Markdown and reopen the same", () => {
+  const editor = open(
+    "## 1 Uno\n\nAlfa beta gama.\n\nUna lista.\n\nUna cita.\n",
+  );
+  selectText(editor, "Alfa");
+  editor.commands.toggleBold();
+  selectText(editor, "beta");
+  editor.commands.toggleItalic();
+  selectText(editor, "gama");
+  editor.commands.toggleHighlight();
+  selectText(editor, "Una lista");
+  editor.commands.toggleBulletList();
+  selectText(editor, "Una cita");
+  editor.commands.toggleBlockquote();
+
+  const saved = editor.getMarkdown();
+  expect(saved).toContain("**Alfa** *beta* ==gama==.");
+  expect(saved).toContain("- Una lista.");
+  expect(saved).toContain("> Una cita.");
+  expect(open(saved).getJSON()).toEqual(editor.getJSON());
+});
+
+test("A15: the example script, with its pieces, links and every format, is saved exactly as it was", () => {
+  expect(example).toMatch(/\*\*\S/);
+  expect(example).toMatch(
+    /(?<![*\w])\*[^*\s][^*]*\*(?!\*)|(?<!\w)_[^_]+_(?!\w)/,
+  );
+  expect(example).toMatch(/^- /m);
+  expect(example).toMatch(/^> /m);
+  expect(example).toContain("==");
+  expect(example).toContain("](#");
+
+  const editor = open(example);
+  const pieceIds: string[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.attrs.pieceId) {
+      pieceIds.push(node.attrs.pieceId as string);
+    }
+  });
+  expect(pieceIds).toEqual(
+    [...example.matchAll(/^## (\S+) /gm)].map((match) => match[1]),
+  );
+  expect(pieceIds).toHaveLength(18);
+
+  expect(editor.getMarkdown()).toBe(example.trimEnd());
+  expect(reopened(example).getMarkdown()).toBe(example.trimEnd());
 });
