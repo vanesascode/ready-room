@@ -9,6 +9,8 @@ import { useInterviewMode } from "./interview/useInterviewMode";
 import AppBottomBar from "./layout/AppBottomBar.vue";
 import AppNotices from "./layout/AppNotices.vue";
 import AppToolbar from "./layout/AppToolbar.vue";
+import LinkMenu from "./links/LinkMenu.vue";
+import { useLinks } from "./links/useLinks";
 import ScriptOutline from "./outline/ScriptOutline.vue";
 import { useOutlineNavigation } from "./outline/useOutlineNavigation";
 import { repeatedIds } from "./pieces/pieces";
@@ -40,7 +42,11 @@ const {
   goToPiece,
   followLink,
   updateActivePiece,
-} = useOutlineNavigation(script, () => scriptDocument.value?.forgetCursor());
+} = useOutlineNavigation(
+  script,
+  () => scriptDocument.value?.forgetCursor(),
+  (id) => scriptDocument.value?.hasPiece(id) ?? false,
+);
 
 const {
   searchText,
@@ -95,6 +101,24 @@ const {
   goToPiece,
 });
 
+const {
+  link,
+  setLinkState,
+  linkOpen,
+  targets: linkTargets,
+  openLinkPicker,
+  toggleLinkPicker,
+  chooseTarget,
+  closeLinkPicker,
+  linkMenu,
+  openLinkMenu,
+  hideLinkMenu,
+  closeLinkMenu,
+  goToLinkedPiece,
+  changeLinkTarget,
+  removeLink,
+} = useLinks({ scriptDocument, notice, editing, followLink });
+
 const serverMessages = {
   checking: "Comprobando el servidor…",
   ok: "Servidor conectado",
@@ -118,6 +142,7 @@ function showFormats(state: Formats) {
 
 function onEdited() {
   rejection.value = null;
+  hideLinkMenu();
   saver.value?.edited();
 }
 </script>
@@ -137,12 +162,18 @@ function onEdited() {
     :save-state="saveState"
     :interviewing="interviewing"
     :formats="formats"
+    :link="link"
+    :link-open="linkOpen"
+    :link-targets="linkTargets"
     :can-edit-pieces="canEditPieces"
     :read-aloud-supported="readAloudSupported"
     :reading="reading"
     :has-voice="hasVoice"
     @format="scriptDocument?.toggleFormat($event)"
     @highlight-color="scriptDocument?.setHighlightColor($event)"
+    @toggle-link="toggleLinkPicker"
+    @link-to="chooseTarget"
+    @close-link="closeLinkPicker"
     @delete-piece="askToDelete"
     @land="setInterviewing(false)"
     @toggle-reading="toggleReading"
@@ -204,7 +235,14 @@ function onEdited() {
       </p>
       <div class="rail" aria-hidden="true"><i /><i /></div>
     </aside>
-    <main class="text" data-testid="script-scroll" @scroll="updateActivePiece">
+    <main
+      class="text"
+      data-testid="script-scroll"
+      @scroll="
+        updateActivePiece($event);
+        hideLinkMenu();
+      "
+    >
       <p
         v-if="serverStatus === 'down'"
         data-testid="server-status"
@@ -241,9 +279,23 @@ function onEdited() {
         @rejected="rejection = $event"
         @merge-ask="askToMerge"
         @formats="showFormats"
+        @link="setLinkState"
+        @link-shortcut="openLinkPicker"
+        @link-menu="openLinkMenu"
+        @selection-moved="hideLinkMenu"
       />
     </main>
   </div>
+  <LinkMenu
+    v-if="linkMenu"
+    :title="linkMenu.title"
+    :top="linkMenu.top"
+    :left="linkMenu.left"
+    @go="goToLinkedPiece"
+    @change="changeLinkTarget"
+    @remove="removeLink"
+    @close="closeLinkMenu"
+  />
   <ConfirmDialog
     v-if="pendingDelete"
     :title="`¿Borrar «${pendingDelete.title}»?`"

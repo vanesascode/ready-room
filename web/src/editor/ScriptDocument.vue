@@ -12,6 +12,18 @@ import {
 } from "./formats";
 import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
 import {
+  brokenLinks,
+  linkShortcut,
+  linkState,
+  linkTargets,
+  linkTo,
+  pieceTitle,
+  removeLink,
+  selectLink,
+  type LinkMenuInfo,
+  type LinkState,
+} from "../links/links";
+import {
   addPiece,
   deletePiece,
   listPieces,
@@ -29,6 +41,10 @@ const emit = defineEmits<{
   rejected: [kind: Rejection];
   mergeAsk: [id: string, title: string, links: number];
   formats: [state: Formats];
+  link: [state: LinkState];
+  linkShortcut: [];
+  linkMenu: [info: LinkMenuInfo];
+  selectionMoved: [];
 }>();
 
 const element = ref<HTMLElement | null>(null);
@@ -44,6 +60,8 @@ onMounted(() => {
         (kind) => emit("rejected", kind),
         (id, title, links) => emit("mergeAsk", id, title, links),
       ),
+      linkShortcut(() => emit("linkShortcut")),
+      brokenLinks,
     ],
     content: props.markdown,
     contentType: "markdown",
@@ -51,27 +69,39 @@ onMounted(() => {
     onUpdate: () => emit("edited"),
     onSelectionUpdate: () => {
       cursorPlaced = true;
+      emit("selectionMoved");
     },
     onCreate: ({ editor: current }) => reportFormats(current),
     onTransaction: ({ editor: current }) => reportFormats(current),
   });
 });
 
+function run<T>(action: (current: Editor) => T): T | null {
+  return editor ? action(editor) : null;
+}
+
 function reportFormats(current: Editor) {
   emit("formats", formatsOf(current));
+  emit("link", linkState(current));
 }
 
 defineExpose({
   getMarkdown: () => editor?.getMarkdown() ?? null,
   speechItems: (fromPieceId: string | null) =>
     editor ? speechItems(editor.state.doc, fromPieceId) : [],
-  toggleFormat(name: FormatName) {
-    if (editor) {
-      applyFormat(editor, name);
-    }
-  },
+  toggleFormat: (name: FormatName) =>
+    run((current) => applyFormat(current, name)),
   setHighlightColor(color: HighlightColor) {
     editor?.chain().focus().setHighlight({ color }).run();
+  },
+  linkTargets: () => run(linkTargets) ?? [],
+  linkTo: (id: string) => run((current) => linkTo(current, id)),
+  selectLink: () => run(selectLink),
+  removeLink: () => run(removeLink),
+  hasPiece: (id: string) =>
+    run((current) => pieceTitle(current, id) !== null) ?? false,
+  focusText() {
+    editor?.commands.focus(null, { scrollIntoView: false });
   },
   forgetCursor() {
     cursorPlaced = false;
@@ -163,15 +193,23 @@ watch(
 
 onBeforeUnmount(() => editor?.destroy());
 
-function followLink(event: MouseEvent) {
-  if (props.editable) {
-    return;
-  }
+function clickLink(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest("a");
   const id = pieceIdFromHref(link?.getAttribute("href") ?? null);
-  if (id !== null) {
-    event.preventDefault();
+  if (!link || id === null) {
+    return;
+  }
+  event.preventDefault();
+  if (!props.editable) {
     emit("followLink", id);
+  } else if (editor?.state.selection.empty) {
+    const box = link.getBoundingClientRect();
+    emit("linkMenu", {
+      id,
+      title: pieceTitle(editor, id),
+      top: box.bottom,
+      left: box.left,
+    });
   }
 }
 </script>
@@ -181,6 +219,6 @@ function followLink(event: MouseEvent) {
     ref="element"
     class="script-document"
     data-testid="script-document"
-    @click="followLink"
+    @click="clickLink"
   />
 </template>

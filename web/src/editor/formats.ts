@@ -14,7 +14,7 @@ export type Formats = Record<FormatName, { active: boolean; allowed: boolean }>;
 
 const BLOCK_FORMATS: FormatName[] = ["bulletList", "blockquote"];
 
-function touchesTitle(current: Editor): boolean {
+export function touchesTitle(current: Editor): boolean {
   const { from, to } = current.state.selection;
   let found = false;
   current.state.doc.nodesBetween(from, to, (node) => {

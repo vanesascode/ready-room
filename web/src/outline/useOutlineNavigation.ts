@@ -7,6 +7,7 @@ import { hasPreamble } from "../search/search";
 export function useOutlineNavigation(
   script: Ref<Script | null>,
   forgetCursor: () => void,
+  pieceExists: (id: string) => boolean,
 ) {
   const activeId = ref<string | null>(null);
   const openMs = ref<number | null>(null);
@@ -47,7 +48,7 @@ export function useOutlineNavigation(
   }
 
   function followLink(id: string) {
-    if (script.value?.pieces.some((piece) => piece.id === id)) {
+    if (pieceExists(id)) {
       goToPiece(id);
     } else {
       pieceNotFound.value = true;
