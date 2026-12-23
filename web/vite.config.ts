@@ -12,5 +12,5 @@ export default defineConfig({
       "/api": `http://${serverAddress.apiHost}:${serverAddress.apiPort}`,
     },
   },
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", setupFiles: ["./src/testSetup.ts"] },
 });
