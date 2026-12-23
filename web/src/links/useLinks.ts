@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, watch, type Ref } from "vue";
 
 import type ScriptDocument from "../editor/ScriptDocument.vue";
 import {
@@ -11,12 +11,30 @@ import {
 export function useLinks(options: {
   scriptDocument: Ref<InstanceType<typeof ScriptDocument> | null>;
   notice: Ref<string | null>;
+  editing: Ref<boolean>;
   followLink: (id: string) => void;
 }) {
   const link = ref<LinkState>(NO_LINK);
   const linkMenu = ref<LinkMenuInfo | null>(null);
   const linkOpen = ref(false);
   const targets = ref<LinkTarget[]>([]);
+
+  watch(options.editing, (editing) => {
+    if (!editing) {
+      linkMenu.value = null;
+      linkOpen.value = false;
+    }
+  });
+
+  function setLinkState(state: LinkState) {
+    link.value = state;
+  }
+
+  function backToText(wanted: boolean) {
+    if (wanted) {
+      options.scriptDocument.value?.focusText();
+    }
+  }
 
   function openLinkPicker() {
     if (link.value.blocked) {
@@ -40,51 +58,61 @@ export function useLinks(options: {
     options.scriptDocument.value?.linkTo(id);
   }
 
-  function closeLinkPicker(backToText: boolean) {
+  function closeLinkPicker(toText: boolean) {
     linkOpen.value = false;
-    if (backToText) {
-      options.scriptDocument.value?.focusText();
-    }
+    backToText(toText);
+  }
+
+  function openLinkMenu(info: LinkMenuInfo) {
+    linkMenu.value = info;
+  }
+
+  function hideLinkMenu() {
+    linkMenu.value = null;
+  }
+
+  function closeLinkMenu(toText: boolean) {
+    hideLinkMenu();
+    backToText(toText);
   }
 
   function goToLinkedPiece() {
     const id = linkMenu.value?.id;
-    linkMenu.value = null;
+    hideLinkMenu();
     if (id) {
       options.followLink(id);
     }
   }
 
   function changeLinkTarget() {
-    linkMenu.value = null;
-    options.scriptDocument.value?.selectLink();
+    hideLinkMenu();
+    const state = options.scriptDocument.value?.selectLink();
+    if (state) {
+      link.value = state;
+    }
     openLinkPicker();
   }
 
   function removeLink() {
-    linkMenu.value = null;
+    hideLinkMenu();
     options.scriptDocument.value?.removeLink();
-  }
-
-  function closeLinkMenu(backToText: boolean) {
-    linkMenu.value = null;
-    if (backToText) {
-      options.scriptDocument.value?.focusText();
-    }
   }
 
   return {
     link,
-    linkMenu,
-    goToLinkedPiece,
-    changeLinkTarget,
-    removeLink,
-    closeLinkMenu,
+    setLinkState,
     linkOpen,
     targets,
     openLinkPicker,
     toggleLinkPicker,
     chooseTarget,
     closeLinkPicker,
+    linkMenu,
+    openLinkMenu,
+    hideLinkMenu,
+    closeLinkMenu,
+    goToLinkedPiece,
+    changeLinkTarget,
+    removeLink,
   };
 }

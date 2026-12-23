@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 
 import { filterTargets, type LinkTarget } from "./links";
 
 const props = defineProps<{ targets: LinkTarget[]; replacing: boolean }>();
-const emit = defineEmits<{
-  choose: [id: string];
-  close: [backToText: boolean];
-}>();
+const emit = defineEmits<{ choose: [id: string] }>();
 
-const root = ref<HTMLElement | null>(null);
 const input = ref<HTMLInputElement | null>(null);
 const query = ref("");
 const active = ref(-1);
@@ -31,30 +27,14 @@ function onKey(event: KeyboardEvent) {
     if (target) {
       emit("choose", target.id);
     }
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    emit("close", true);
   }
 }
 
-function closeOutside(event: Event) {
-  if (!root.value?.parentElement?.contains(event.target as Node)) {
-    emit("close", false);
-  }
-}
-
-onMounted(() => {
-  input.value?.focus();
-  document.addEventListener("pointerdown", closeOutside);
-});
-
-onBeforeUnmount(() =>
-  document.removeEventListener("pointerdown", closeOutside),
-);
+onMounted(() => input.value?.focus());
 </script>
 
 <template>
-  <div ref="root" class="piece-picker" data-testid="piece-picker">
+  <div class="piece-picker" data-testid="piece-picker">
     <p
       v-if="replacing"
       class="picker-note picker-replace"

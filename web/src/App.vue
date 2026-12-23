@@ -42,7 +42,11 @@ const {
   goToPiece,
   followLink,
   updateActivePiece,
-} = useOutlineNavigation(script, () => scriptDocument.value?.forgetCursor());
+} = useOutlineNavigation(
+  script,
+  () => scriptDocument.value?.forgetCursor(),
+  (id) => scriptDocument.value?.hasPiece(id) ?? false,
+);
 
 const {
   searchText,
@@ -99,6 +103,7 @@ const {
 
 const {
   link,
+  setLinkState,
   linkOpen,
   targets: linkTargets,
   openLinkPicker,
@@ -106,11 +111,13 @@ const {
   chooseTarget,
   closeLinkPicker,
   linkMenu,
+  openLinkMenu,
+  hideLinkMenu,
+  closeLinkMenu,
   goToLinkedPiece,
   changeLinkTarget,
   removeLink,
-  closeLinkMenu,
-} = useLinks({ scriptDocument, notice, followLink });
+} = useLinks({ scriptDocument, notice, editing, followLink });
 
 const serverMessages = {
   checking: "Comprobando el servidor…",
@@ -135,7 +142,7 @@ function showFormats(state: Formats) {
 
 function onEdited() {
   rejection.value = null;
-  linkMenu.value = null;
+  hideLinkMenu();
   saver.value?.edited();
 }
 </script>
@@ -233,7 +240,7 @@ function onEdited() {
       data-testid="script-scroll"
       @scroll="
         updateActivePiece($event);
-        linkMenu = null;
+        hideLinkMenu();
       "
     >
       <p
@@ -272,9 +279,10 @@ function onEdited() {
         @rejected="rejection = $event"
         @merge-ask="askToMerge"
         @formats="showFormats"
-        @link="link = $event"
+        @link="setLinkState"
         @link-shortcut="openLinkPicker"
-        @link-menu="linkMenu = $event"
+        @link-menu="openLinkMenu"
+        @selection-moved="hideLinkMenu"
       />
     </main>
   </div>

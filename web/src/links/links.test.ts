@@ -374,3 +374,146 @@ test("selecting linked words and pressing «Enlazar» offers to replace the link
   await wrapper.findAll("[data-testid=piece-option]")[0].trigger("click");
   expect(editor().getMarkdown()).toContain("Texto con [palabra](#2) clave.");
 });
+
+const brokenLinks = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll(".tiptap [data-broken-link]").map((link) => ({
+    text: link.text(),
+    title: link.attributes("title"),
+  }));
+
+test("A18: a link to a piece that no longer exists is marked broken on load and keeps its words", async () => {
+  const markdown = LINKED.replace("Otra pieza.", "Otra [frase](#7) rota.");
+  const { wrapper, editor } = await open(markdown);
+  expect(brokenLinks(wrapper)).toEqual([
+    { text: "frase", title: "Esta pieza ya no existe" },
+  ]);
+  expect(editor().getMarkdown()).toContain("Otra [frase](#7) rota.");
+
+  const inside = positionOf(editor(), "frase") + 2;
+  await selectBetween(editor(), inside, inside);
+  await wrapper.get(".tiptap a[href='#7']").trigger("click");
+  expect(
+    wrapper
+      .get("[data-testid=link-menu]")
+      .findAll("[role=menuitem]")
+      .map((item) => item.text()),
+  ).toEqual(["Cambiar destino", "Quitar enlace"]);
+  await wrapper.get("[data-testid=link-menu]").trigger("keydown", {
+    key: "Escape",
+  });
+
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get(".tiptap a[href='#7']").trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(true);
+  expect(editor().getMarkdown()).toContain("Otra [frase](#7) rota.");
+});
+
+test("deleting a linked piece marks its links broken at once", async () => {
+  const { wrapper, editor } = await open(LINKED);
+  expect(brokenLinks(wrapper)).toEqual([]);
+  await wrapper.findAll("[data-testid=outline-item]")[2].trigger("click");
+  await wrapper.get("[data-testid=delete-piece]").trigger("click");
+  await wrapper.get("[data-testid=confirm-accept]").trigger("click");
+  await flushPromises();
+  expect(brokenLinks(wrapper)).toEqual([
+    { text: "palabra", title: "Esta pieza ya no existe" },
+  ]);
+  expect(editor().getMarkdown()).toContain("Texto con [palabra](#10) clave.");
+});
+
+test("merging a linked piece into the one above marks its links broken at once", async () => {
+  const { wrapper, editor } = await open(LINKED);
+  const title = positionOf(editor(), "Árbol de decisión");
+  await selectBetween(editor(), title, title + "Árbol de decisión".length);
+  editor().view.dispatch(editor().state.tr.deleteSelection());
+  const body = positionOf(editor(), "Más texto.");
+  await selectBetween(editor(), body, body);
+  await wrapper.get("[data-testid=confirm-accept]").trigger("click");
+  await flushPromises();
+  expect(editor().getMarkdown()).not.toContain("## 10");
+  expect(brokenLinks(wrapper)).toEqual([
+    { text: "palabra", title: "Esta pieza ya no existe" },
+  ]);
+});
+
+test("A23: with the first piece deleted, opening, linking, unlinking and changing mode never say «No encuentro…»", async () => {
+  const markdown = SCRIPT.replace("## 1 Uno\n\n", "");
+  const { wrapper, editor } = await open(markdown, PIECES.slice(1));
+  const notFound = () => wrapper.find("[data-testid=piece-not-found]").exists();
+  const active = () =>
+    wrapper.get("[data-testid=outline-item][aria-current=true]").text();
+  expect(active()).toBe("Caché de consultas");
+  expect(notFound()).toBe(false);
+
+  await select(editor(), "palabra");
+  await wrapper.get("[data-testid=link]").trigger("click");
+  await wrapper.get("[data-testid=piece-picker-search]").setValue("árbol");
+  await wrapper
+    .get("[data-testid=piece-picker-search]")
+    .trigger("keydown", { key: "Enter" });
+  const inside = positionOf(editor(), "palabra") + 2;
+  await selectBetween(editor(), inside, inside);
+  await wrapper.get(".tiptap a[href='#10']").trigger("click");
+  await wrapper.get("[data-testid=link-remove]").trigger("click");
+  expect(editor().getMarkdown()).toContain("Texto con palabra clave.");
+
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
+  expect(notFound()).toBe(false);
+  expect(active()).toBe("Caché de consultas");
+});
+
+test("taking off closes the link menu and the piece list, and the list does not come back on landing", async () => {
+  const { wrapper, editor } = await openLinkMenu();
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  expect(wrapper.find("[data-testid=link-menu]").exists()).toBe(false);
+  expect(editor().getMarkdown()).toContain("Texto con [palabra](#10) clave.");
+
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
+  await select(editor(), "Otra");
+  await wrapper.get("[data-testid=link]").trigger("click");
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get("[data-testid=interview-end]").trigger("click");
+  expect(wrapper.find("[data-testid=piece-picker]").exists()).toBe(false);
+});
+
+test("moving the cursor away from the clicked link closes its menu", async () => {
+  const markdown = LINKED.replace("Otra pieza.", "Otra [pieza](#1).");
+  const { wrapper, editor } = await open(markdown);
+  const inside = positionOf(editor(), "palabra") + 2;
+  await selectBetween(editor(), inside, inside);
+  await wrapper.get(".tiptap a[href='#10']").trigger("click");
+  expect(wrapper.find("[data-testid=link-menu]").exists()).toBe(true);
+
+  const other = positionOf(editor(), "pieza") + 2;
+  await selectBetween(editor(), other, other);
+  expect(wrapper.find("[data-testid=link-menu]").exists()).toBe(false);
+  expect(editor().getMarkdown()).toContain("[palabra](#10)");
+  expect(editor().getMarkdown()).toContain("Otra [pieza](#1).");
+});
+
+test("«Ir a» opens a piece that is on screen even if the last save did not list it", async () => {
+  const { wrapper, editor } = await open(
+    LINKED,
+    PIECES.filter((piece) => piece.id !== "10"),
+  );
+  const inside = positionOf(editor(), "palabra") + 2;
+  await selectBetween(editor(), inside, inside);
+  await wrapper.get(".tiptap a[href='#10']").trigger("click");
+  await wrapper.get("[data-testid=link-go]").trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(false);
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(
+    document.getElementById("piece-10"),
+  );
+});
+
+test("a link to a piece deleted on screen says «No encuentro esa pieza» in the interview even before the save lists it", async () => {
+  const { wrapper } = await open(LINKED);
+  await wrapper.findAll("[data-testid=outline-item]")[2].trigger("click");
+  await wrapper.get("[data-testid=delete-piece]").trigger("click");
+  await wrapper.get("[data-testid=confirm-accept]").trigger("click");
+  await flushPromises();
+  await wrapper.get("[data-testid=interview-start]").trigger("click");
+  await wrapper.get(".tiptap a[href='#10']").trigger("click");
+  expect(wrapper.find("[data-testid=piece-not-found]").exists()).toBe(true);
+});

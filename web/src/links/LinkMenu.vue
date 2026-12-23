@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
+
+import { useDismiss } from "../shared/useDismiss";
 
 const props = defineProps<{
   title: string | null;
@@ -16,17 +18,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null);
 const left = ref(props.left);
 
-function closeOutside(event: Event) {
-  if (!root.value?.contains(event.target as Node)) {
-    emit("close", false);
-  }
-}
-
-function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === "Escape") {
-    emit("close", true);
-  }
-}
+useDismiss({
+  inside: (target) => root.value?.contains(target) ?? false,
+  dismiss: (byEscape) => emit("close", byEscape),
+});
 
 onMounted(() => {
   const width = root.value?.offsetWidth ?? 0;
@@ -34,13 +29,6 @@ onMounted(() => {
     12,
     Math.min(props.left, window.innerWidth - width - 12),
   );
-  document.addEventListener("pointerdown", closeOutside);
-  document.addEventListener("keydown", closeOnEscape);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", closeOutside);
-  document.removeEventListener("keydown", closeOnEscape);
 });
 </script>
 

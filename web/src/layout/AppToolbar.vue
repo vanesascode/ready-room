@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, toRef } from "vue";
 
 import type { SaveState } from "../api/save";
 import type { FormatName, Formats } from "../editor/formats";
@@ -11,8 +11,9 @@ import {
 import type { LinkState, LinkTarget } from "../links/links";
 import PiecePicker from "../links/PiecePicker.vue";
 import ShipIcon from "../shared/ShipIcon.vue";
+import { useDismiss } from "../shared/useDismiss";
 
-defineProps<{
+const props = defineProps<{
   saveState: SaveState;
   interviewing: boolean;
   formats: Formats;
@@ -99,32 +100,23 @@ const FORMAT_BUTTONS: {
 const landingButton = ref<HTMLButtonElement | null>(null);
 const colorsOpen = ref(false);
 const colorMenu = ref<HTMLElement | null>(null);
+const linkWrap = ref<HTMLElement | null>(null);
 
 function pressFormat(name: FormatName, active: boolean) {
   emit("format", name);
   colorsOpen.value = name === "highlight" && !active;
 }
 
-function closeOutside(event: Event) {
-  if (!colorMenu.value?.contains(event.target as Node)) {
-    colorsOpen.value = false;
-  }
-}
+useDismiss({
+  open: colorsOpen,
+  inside: (target) => colorMenu.value?.contains(target) ?? false,
+  dismiss: () => (colorsOpen.value = false),
+});
 
-function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === "Escape") {
-    colorsOpen.value = false;
-  }
-}
-
-watch(colorsOpen, (open) => {
-  if (open) {
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-  } else {
-    document.removeEventListener("pointerdown", closeOutside);
-    document.removeEventListener("keydown", closeOnEscape);
-  }
+useDismiss({
+  open: toRef(props, "linkOpen"),
+  inside: (target) => linkWrap.value?.contains(target) ?? false,
+  dismiss: (byEscape) => emit("closeLink", byEscape),
 });
 
 onBeforeUnmount(() => (colorsOpen.value = false));
@@ -201,7 +193,7 @@ defineExpose({
           />
         </div>
       </span>
-      <span class="format-wrap">
+      <span ref="linkWrap" class="format-wrap">
         <button
           type="button"
           class="mode format"
@@ -220,7 +212,6 @@ defineExpose({
           :targets="linkTargets"
           :replacing="link.replacing"
           @choose="emit('linkTo', $event)"
-          @close="emit('closeLink', $event)"
         />
       </span>
       <button

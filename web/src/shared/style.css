@@ -662,6 +662,13 @@ body {
   color: var(--lilac);
   text-decoration: underline;
 }
+.script-document a:has([data-broken-link]) {
+  text-decoration: none;
+}
+.script-document [data-broken-link] {
+  color: var(--err);
+  text-decoration: line-through;
+}
 .script-document mark {
   background: none;
   color: var(--highlight);

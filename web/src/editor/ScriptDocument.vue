@@ -12,6 +12,7 @@ import {
 } from "./formats";
 import { MERGE_META, pieceGuard, type Rejection } from "./pieceGuard";
 import {
+  brokenLinks,
   linkShortcut,
   linkState,
   linkTargets,
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   link: [state: LinkState];
   linkShortcut: [];
   linkMenu: [info: LinkMenuInfo];
+  selectionMoved: [];
 }>();
 
 const element = ref<HTMLElement | null>(null);
@@ -59,6 +61,7 @@ onMounted(() => {
         (id, title, links) => emit("mergeAsk", id, title, links),
       ),
       linkShortcut(() => emit("linkShortcut")),
+      brokenLinks,
     ],
     content: props.markdown,
     contentType: "markdown",
@@ -66,11 +69,16 @@ onMounted(() => {
     onUpdate: () => emit("edited"),
     onSelectionUpdate: () => {
       cursorPlaced = true;
+      emit("selectionMoved");
     },
     onCreate: ({ editor: current }) => reportFormats(current),
     onTransaction: ({ editor: current }) => reportFormats(current),
   });
 });
+
+function run<T>(action: (current: Editor) => T): T | null {
+  return editor ? action(editor) : null;
+}
 
 function reportFormats(current: Editor) {
   emit("formats", formatsOf(current));
@@ -81,30 +89,17 @@ defineExpose({
   getMarkdown: () => editor?.getMarkdown() ?? null,
   speechItems: (fromPieceId: string | null) =>
     editor ? speechItems(editor.state.doc, fromPieceId) : [],
-  toggleFormat(name: FormatName) {
-    if (editor) {
-      applyFormat(editor, name);
-    }
-  },
+  toggleFormat: (name: FormatName) =>
+    run((current) => applyFormat(current, name)),
   setHighlightColor(color: HighlightColor) {
     editor?.chain().focus().setHighlight({ color }).run();
   },
-  linkTargets: () => (editor ? linkTargets(editor) : []),
-  linkTo(id: string) {
-    if (editor) {
-      linkTo(editor, id);
-    }
-  },
-  selectLink() {
-    if (editor) {
-      selectLink(editor);
-    }
-  },
-  removeLink() {
-    if (editor) {
-      removeLink(editor);
-    }
-  },
+  linkTargets: () => run(linkTargets) ?? [],
+  linkTo: (id: string) => run((current) => linkTo(current, id)),
+  selectLink: () => run(selectLink),
+  removeLink: () => run(removeLink),
+  hasPiece: (id: string) =>
+    run((current) => pieceTitle(current, id) !== null) ?? false,
   focusText() {
     editor?.commands.focus(null, { scrollIntoView: false });
   },
