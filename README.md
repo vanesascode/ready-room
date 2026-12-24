@@ -37,17 +37,30 @@ El guion, el CV, la oferta y la configuración **no van en el repo**: viven en u
 
 `server/.env` está en `.gitignore`: no se sube. Una variable de entorno `DATA_DIR` del sistema, si existe, gana sobre el fichero.
 
-**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una un único fichero llamado exactamente `guion.md`.
+**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una su guion en un fichero llamado exactamente `guion.md`.
 
 ```
 carpeta-de-datos\
+  config.json
   ejemplo\guion.md
   mi-prueba\guion.md
+  mi-prueba\contexto.md, cv.md, oferta.md
 ```
 
-- La app lee **solo `guion.md`**. Cualquier otro fichero de esa carpeta (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
+- Solo tienes que crear `guion.md`. La app crea `contexto.md`, `cv.md` y `oferta.md` cuando los rellenas con el botón «Contexto», y guarda copias del guion en `backups\`. Cualquier otro fichero (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
 - El nombre de la carpeta es el nombre de la entrevista: letras, números, guiones y guion bajo, sin espacios.
 - Una pieza del guion es un título `## 7 Título`: un número entero que no se repite, y después el título.
+
+**`config.json`:** los ajustes de la futura IA. La app lo crea la primera vez que arranca y después solo lo lee; se cambia con un editor de texto y se reinicia la app.
+
+| Ajuste | Qué es | Valor inicial |
+|---|---|---|
+| `sensitive_terms` | Palabras que nunca deben enviarse a la IA, entre comillas y separadas por comas | `[]` |
+| `ai_enabled` | IA encendida (`true`) o apagada (`false`) | `true` |
+| `cost_warning_eur` | Euros al mes a los que avisa | `5` |
+| `cost_limit_eur` | Euros al mes a los que se bloquea | `10` |
+
+La IA aún no está construida: hoy estos ajustes se guardan, pero no se usan. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras.
 
 ## Arrancar
 
@@ -64,10 +77,10 @@ Si falla con "puerto en uso", hay otro servidor abierto en el 8000: ciérralo.
 ### Leer un guion
 
 1. **Datos de ejemplo:** `npm run seed:example` crea la entrevista `ejemplo` en tu carpeta de datos, con un guion ficticio de 18 piezas. Si ya existe, no la toca y lo dice.
-2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre `demo`; si no existe, la app lo dice y propone crear `ejemplo` y abrirla con `?entrevista=ejemplo`. La parte de la dirección antes del `?` no elige nada.
-3. **Cuál has abierto:** su nombre aparece como título de la cabecera.
+2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre la última que abriste en ese navegador; la primera vez, o si ya no existe, la primera por orden alfabético. La parte de la dirección antes del `?` no elige nada.
+3. **Cuál has abierto y cómo cambiar:** su nombre es el título de la cabecera. Haz clic en él para ver los demás guiones y elegir otro; lo que tengas sin guardar se guarda antes.
 
-Para probar otro guion, crea otra carpeta con su `guion.md` y abre su dirección.
+Para añadir otro guion, crea otra carpeta con su `guion.md`: aparece en la lista al abrirla.
 
 ## Comprobar el código
 
@@ -109,4 +122,4 @@ Si algo falla, el commit no se hace y el mensaje dice qué arreglar. No uses `--
 | `docs/` | Documentos del proyecto: roadmap, spec, arquitectura, backlog y plan en curso |
 | `spikes/` | Pruebas de concepto ya terminadas, con su resultado en `docs/adr/` |
 
-Todo el código va en inglés; la documentación, en español. Para saber en qué punto está el proyecto, lee el bloque "Estado actual" de [`docs/ROADMAP.md`](docs/ROADMAP.md). Las reglas para trabajar en el repo están en [`CLAUDE.md`](CLAUDE.md).
+Todo el código va en inglés; la documentación, en español. Para saber en qué punto está el proyecto, lee el bloque "Estado actual" de [`docs/ROADMAP.md`](docs/ROADMAP.md). [`CLAUDE.md`](CLAUDE.md) indica dónde está cada cosa, incluidas las reglas para trabajar en el repo.

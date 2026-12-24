@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 import { useScript } from "./api/useScript";
+import ContextButton from "./context/ContextButton.vue";
+import ContextNotices from "./context/ContextNotices.vue";
+import ContextView from "./context/ContextView.vue";
+import { useContextTexts } from "./context/useContextTexts";
 import type { Rejection } from "./editor/pieceGuard";
 import { noFormats, type Formats } from "./editor/formats";
 import ScriptDocument from "./editor/ScriptDocument.vue";
 import { useInterviewMode } from "./interview/useInterviewMode";
+import InterviewTitle from "./interviews/InterviewTitle.vue";
+import { useInterviewSwitch } from "./interviews/useInterviewSwitch";
 import AppBottomBar from "./layout/AppBottomBar.vue";
 import AppNotices from "./layout/AppNotices.vue";
 import AppToolbar from "./layout/AppToolbar.vue";
@@ -21,6 +27,7 @@ import ConfirmDialog from "./shared/ConfirmDialog.vue";
 
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
 const toolbar = ref<InstanceType<typeof AppToolbar> | null>(null);
+const emptyScriptContext = ref<InstanceType<typeof ContextButton> | null>(null);
 const bottomBar = ref<InstanceType<typeof AppBottomBar> | null>(null);
 const formats = ref<Formats>(noFormats());
 const rejection = ref<Rejection | null>(null);
@@ -70,8 +77,24 @@ const {
   speechItems: (from) => scriptDocument.value?.speechItems(from) ?? [],
 });
 
+const {
+  contextOpen,
+  activeContext,
+  contextTexts,
+  unsavedContexts,
+  contextSavers,
+  openContext,
+  closeContext,
+  loadContext,
+  editContext,
+  retryContext,
+} = useContextTexts(interviewId);
+
 const { interviewing, editing, setInterviewing } = useInterviewMode({
-  onTakeoff: stopReading,
+  onTakeoff() {
+    stopReading();
+    closeContext();
+  },
   focusUndoButton: (on) => (on ? toolbar : bottomBar).value?.focusShip(),
 });
 
@@ -102,6 +125,18 @@ const {
 });
 
 const {
+  interviews,
+  interviewsOpen,
+  openInterviews,
+  closeInterviews,
+  chooseInterview,
+} = useInterviewSwitch({
+  interviewId,
+  savers: () => [...(saver.value ? [saver.value] : []), ...contextSavers()],
+  notice,
+});
+
+const {
   link,
   setLinkState,
   linkOpen,
@@ -129,7 +164,9 @@ const scriptMessages = computed(() => ({
   loading: "Cargando guion…",
   empty: "Aún no hay guion. Empieza a escribir.",
   ready: "",
-  "not-found": `No existe la entrevista «${interviewId}». Crea su carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example y abre ?entrevista=ejemplo.`,
+  "not-found": `No existe la entrevista «${interviewId.value}». Elige otro guion en el título, crea su carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example y abre ?entrevista=ejemplo.`,
+  "no-interviews":
+    "Aún no hay guiones. Crea una carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example, y recarga la página.",
   error: "No se puede cargar el guion",
 }));
 
@@ -138,6 +175,20 @@ const duplicateIds = computed(() => repeatedIds(script.value?.pieces ?? []));
 function showFormats(state: Formats) {
   formats.value = state;
   toolbar.value?.closeColors();
+}
+
+function showContext() {
+  stopReading();
+  hideLinkMenu();
+  closeLinkPicker(false);
+  openContext();
+}
+
+async function backToScript() {
+  closeContext();
+  await nextTick();
+  toolbar.value?.focusContext();
+  emptyScriptContext.value?.focus();
 }
 
 function onEdited() {
@@ -150,12 +201,19 @@ function onEdited() {
 <template>
   <div v-if="!interviewing" class="top" data-testid="top-bar">
     <div class="elbow" />
-    <h1 :title="interviewId">{{ interviewId }}</h1>
+    <InterviewTitle
+      :current="interviewId"
+      :interviews="interviews"
+      :open="interviewsOpen"
+      @open="openInterviews"
+      @close="closeInterviews"
+      @choose="chooseInterview"
+    />
     <div class="cap" />
     <div class="bars" aria-hidden="true"><i /><i /><i /></div>
   </div>
   <AppToolbar
-    v-if="scriptState === 'ready'"
+    v-if="scriptState === 'ready' && !contextOpen"
     ref="toolbar"
     v-model:search-text="searchText"
     v-model:search-body="searchBody"
@@ -177,7 +235,11 @@ function onEdited() {
     @delete-piece="askToDelete"
     @land="setInterviewing(false)"
     @toggle-reading="toggleReading"
+    @open-context="showContext"
   />
+  <div v-if="scriptState === 'empty' && !contextOpen" class="search">
+    <ContextButton ref="emptyScriptContext" @open="showContext" />
+  </div>
   <AppNotices
     v-model:rejection="rejection"
     v-model:notice="notice"
@@ -186,8 +248,14 @@ function onEdited() {
     @retry="saver?.retryNow()"
     @reload="reload"
   />
+  <ContextNotices
+    :names="unsavedContexts"
+    :texts="contextTexts"
+    @retry="retryContext"
+    @reload="reload"
+  />
   <div class="workspace">
-    <aside class="side">
+    <aside class="side" :inert="contextOpen || undefined">
       <div class="label">// esquema</div>
       <ScriptOutline
         v-if="scriptState === 'ready' && script && results.length > 0"
@@ -238,6 +306,7 @@ function onEdited() {
     <main
       class="text"
       data-testid="script-scroll"
+      :inert="contextOpen || undefined"
       @scroll="
         updateActivePiece($event);
         hideLinkMenu();
@@ -285,6 +354,14 @@ function onEdited() {
         @selection-moved="hideLinkMenu"
       />
     </main>
+    <ContextView
+      v-if="contextOpen"
+      v-model:active="activeContext"
+      :texts="contextTexts"
+      @edit="editContext"
+      @load="loadContext"
+      @close="backToScript"
+    />
   </div>
   <LinkMenu
     v-if="linkMenu"

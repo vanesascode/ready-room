@@ -20,6 +20,8 @@ _BACKUP_STAMP = "%Y-%m-%d-%H%M%S"
 
 _PIECE_HEADING = re.compile(r"## ([0-9]+)(?:[ \t]+(.*?))?[ \t]*")
 _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
+_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+_ENTITIES = (("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&"))
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _INTERVIEW_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
@@ -85,28 +87,48 @@ def derive_pieces(markdown: str) -> list[Piece]:
             heading = _PIECE_HEADING.fullmatch(line)
             if heading:
                 title = _CLOSING_HASHES.sub("", heading.group(2) or "").strip()
+                title = _ESCAPE.sub(r"\1", title)
+                for entity, char in _ENTITIES:
+                    title = title.replace(entity, char)
                 pieces.append(Piece(heading.group(1), title or UNTITLED))
     return pieces
 
 
-def _revision(content: bytes) -> str:
+def revision_of(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _locate(data_dir: Path, interview_id: str) -> tuple[Path, Path]:
+def locate(
+    data_dir: Path, interview_id: str, file_name: str = SCRIPT_FILE
+) -> tuple[Path, Path]:
     if not _INTERVIEW_ID.fullmatch(interview_id):
         raise InterviewNotFound(interview_id)
     root = data_dir.resolve()
     folder = (data_dir / interview_id).resolve()
     if not folder.is_dir() or not folder.is_relative_to(root):
         raise InterviewNotFound(interview_id)
-    path = (folder / SCRIPT_FILE).resolve()
+    path = (folder / file_name).resolve()
     if not path.is_relative_to(root):
         raise InterviewNotFound(interview_id)
     return folder, path
 
 
-def _read_bytes(path: Path) -> bytes:
+def _has_script(data_dir: Path, name: str) -> bool:
+    try:
+        _, path = locate(data_dir, name)
+    except InterviewNotFound:
+        return False
+    return path.is_file()
+
+
+def list_interviews(data_dir: Path) -> list[str]:
+    names = [entry.name for entry in data_dir.iterdir()]
+    return sorted(
+        (name for name in names if _has_script(data_dir, name)), key=str.casefold
+    )
+
+
+def read_bytes(path: Path) -> bytes:
     if not path.exists():
         return b""
     if not path.is_file():
@@ -117,18 +139,26 @@ def _read_bytes(path: Path) -> bytes:
         raise ScriptUnreadable("Script file could not be read") from None
 
 
-def _build_script(content: bytes) -> Script:
+def _one_newline_style(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def decode_text(content: bytes) -> str:
     try:
-        markdown = content.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        return _one_newline_style(content.decode("utf-8-sig"))
     except UnicodeDecodeError:
         raise ScriptUnreadable("Script file is not valid UTF-8") from None
-    return Script(markdown, derive_pieces(markdown), _revision(content))
+
+
+def _build_script(content: bytes) -> Script:
+    markdown = decode_text(content)
+    return Script(markdown, derive_pieces(markdown), revision_of(content))
 
 
 def read_script(data_dir: Path, interview_id: str) -> Script:
-    _, path = _locate(data_dir, interview_id)
-    with _lock_for(path):
-        content = _read_bytes(path)
+    _, path = locate(data_dir, interview_id)
+    with lock_for(path):
+        content = read_bytes(path)
     return _build_script(content)
 
 
@@ -136,7 +166,7 @@ _locks: dict[Path, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 
-def _lock_for(path: Path) -> threading.Lock:
+def lock_for(path: Path) -> threading.Lock:
     with _locks_guard:
         return _locks.setdefault(path, threading.Lock())
 
@@ -193,6 +223,33 @@ def _write_atomically(path: Path, content: bytes) -> None:
         raise
 
 
+def replace_text(
+    path: Path,
+    text: str,
+    revision: str,
+    before_write: Callable[[bytes], None] | None = None,
+) -> bytes:
+    try:
+        content = _one_newline_style(text).encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidScriptText("Script text is not valid Unicode") from None
+    with lock_for(path):
+        current = read_bytes(path)
+        if content == current:
+            return current
+        if revision != revision_of(current):
+            raise RevisionConflict(path.name)
+        try:
+            if current and before_write is not None:
+                before_write(current)
+            _write_atomically(path, content)
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                raise DiskFull("Disk is full") from None
+            raise ScriptNotWritable("Script could not be written") from None
+    return content
+
+
 def save_script(
     data_dir: Path,
     interview_id: str,
@@ -201,26 +258,14 @@ def save_script(
     now: Callable[[], datetime] = datetime.now,
     force_backup: bool = False,
 ) -> Script:
-    folder, path = _locate(data_dir, interview_id)
-    text = markdown.replace("\r\n", "\n").replace("\r", "\n")
+    folder, path = locate(data_dir, interview_id)
+    text = _one_newline_style(markdown)
     if text and not text.endswith("\n"):
         text += "\n"
-    try:
-        content = text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise InvalidScriptText("Script text is not valid Unicode") from None
-    with _lock_for(path):
-        current = _read_bytes(path)
-        if content == current:
-            return _build_script(current)
-        if revision != _revision(current):
-            raise RevisionConflict(interview_id)
-        try:
-            if current:
-                _back_up(folder, current, now(), force_backup)
-            _write_atomically(path, content)
-        except OSError as error:
-            if error.errno == errno.ENOSPC:
-                raise DiskFull("Disk is full") from None
-            raise ScriptNotWritable("Script could not be written") from None
+    content = replace_text(
+        path,
+        text,
+        revision,
+        lambda current: _back_up(folder, current, now(), force_backup),
+    )
     return _build_script(content)

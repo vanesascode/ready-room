@@ -156,6 +156,17 @@ test("nothing is highlighted on open, Enter then does nothing, the arrow keys mo
   expect(editor().getMarkdown()).toContain("Texto con [palabra](#2) clave.");
 });
 
+test("opening the context closes the list and it stays closed on return", async () => {
+  const { wrapper, editor } = await open();
+  await select(editor(), "palabra");
+  await wrapper.get("[data-testid=link]").trigger("click");
+  await wrapper.get("[data-testid=open-context]").trigger("click");
+  await flushPromises();
+  await wrapper.get("[data-testid=context-close]").trigger("click");
+  await flushPromises();
+  expect(wrapper.find("[data-testid=piece-picker]").exists()).toBe(false);
+});
+
 test("a search with no match says so", async () => {
   const { wrapper, editor } = await open();
   await select(editor(), "palabra");

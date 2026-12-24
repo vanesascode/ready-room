@@ -238,6 +238,14 @@ test("there is no bold button, but Ctrl+B still makes bold text", async () => {
   expect(editor().getMarkdown()).toContain("**clave**");
 });
 
+test("the icon buttons keep their name", async () => {
+  const { wrapper } = await open();
+  const names = ["highlight", "link", "delete-piece"].map((testId) =>
+    wrapper.get(`[data-testid=${testId}]`).text(),
+  );
+  expect(names).toEqual(["Resaltar", "Enlazar", "Borrar pieza"]);
+});
+
 test("«Resaltar» highlights in blue and opens the colours; another colour changes it and closes them", async () => {
   const { wrapper, editor } = await open();
   select(editor(), "palabra");

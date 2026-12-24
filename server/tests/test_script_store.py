@@ -189,6 +189,22 @@ def test_the_closing_hashes_of_a_heading_are_not_part_of_its_title(
     assert derive_pieces(heading + "\n") == [Piece("1", title)]
 
 
+@pytest.mark.parametrize(
+    ("heading", "title"),
+    [
+        (r"## 1 Comparar a \=\= b", "Comparar a == b"),
+        (r"## 1 \_\_init\_\_.py", "__init__.py"),
+        (r"## 1 Lista \[a\] \#", "Lista [a] #"),
+        (r"## 1 C:\\datos", r"C:\datos"),
+        (r"## 1 C:\datos", r"C:\datos"),
+        ("## 1 R&amp;D: a &lt; b &gt; c", "R&D: a < b > c"),
+        ("## 1 Escribir &amp;lt;", "Escribir &lt;"),
+    ],
+)
+def test_titles_are_given_without_markdown_escapes(heading: str, title: str) -> None:
+    assert derive_pieces(heading + "\n") == [Piece("1", title)]
+
+
 def test_headings_with_a_letter_before_the_number_are_not_pieces() -> None:
     assert derive_pieces("## A1 Intro\n## B4 Caché\n") == []
 

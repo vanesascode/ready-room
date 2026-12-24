@@ -1,17 +1,21 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
+import {
+  fetchInterviews,
+  lastInterview,
+  rememberInterview,
+  requestedInterview,
+} from "../interviews/interviews";
+import { useLeaveWarning } from "../shared/useLeaveWarning";
 import { fetchHealth } from "./health";
 import { createSaver, type Saver, type SaveState } from "./save";
 import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
 
-const DEFAULT_INTERVIEW = "demo";
-
-export type ScriptState = "loading" | "empty" | "ready" | "not-found" | "error";
+export type ScriptState =
+  "loading" | "empty" | "ready" | "not-found" | "no-interviews" | "error";
 
 export function useScript(getMarkdown: () => string | null) {
-  const interviewId =
-    new URLSearchParams(window.location.search).get("entrevista") ??
-    DEFAULT_INTERVIEW;
+  const interviewId = ref(requestedInterview() ?? lastInterview() ?? "");
   const serverStatus = ref<"checking" | "ok" | "down">("checking");
   const scriptState = ref<ScriptState>("loading");
   const script = ref<Script | null>(null);
@@ -27,14 +31,40 @@ export function useScript(getMarkdown: () => string | null) {
     }
   }
 
+  async function fetchFirstScript(): Promise<Script | null> {
+    const [first] = await fetchInterviews();
+    interviewId.value = first ?? "";
+    return first ? fetchScript(first) : null;
+  }
+
+  async function fetchChosenScript(): Promise<Script | null> {
+    if (!interviewId.value) {
+      return fetchFirstScript();
+    }
+    try {
+      return await fetchScript(interviewId.value);
+    } catch (error) {
+      if (error instanceof ScriptNotFound && !requestedInterview()) {
+        return fetchFirstScript();
+      }
+      throw error;
+    }
+  }
+
   async function loadScript() {
     try {
-      script.value = await fetchScript(interviewId);
+      script.value = await fetchChosenScript();
+      if (!script.value) {
+        scriptState.value = "no-interviews";
+        return;
+      }
+      const id = interviewId.value;
+      rememberInterview(id);
       scriptState.value =
         script.value.markdown.trim() === "" ? "empty" : "ready";
       saver.value = createSaver({
         send: (markdown, revision, backup) =>
-          saveScript(interviewId, markdown, revision, backup),
+          saveScript(id, markdown, revision, backup),
         getMarkdown,
         revision: script.value.revision,
         onState: (state) => (saveState.value = state),
@@ -52,26 +82,18 @@ export function useScript(getMarkdown: () => string | null) {
     }
   }
 
-  function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (saver.value?.hasUnsaved()) {
-      event.preventDefault();
-    }
-  }
+  useLeaveWarning(() => saver.value?.hasUnsaved() ?? false);
 
   function reload() {
     window.location.reload();
   }
 
   onMounted(() => {
-    window.addEventListener("beforeunload", warnBeforeLeaving);
     void loadHealth();
     void loadScript();
   });
 
-  onBeforeUnmount(() => {
-    saver.value?.dispose();
-    window.removeEventListener("beforeunload", warnBeforeLeaving);
-  });
+  onBeforeUnmount(() => saver.value?.dispose());
 
   return {
     interviewId,

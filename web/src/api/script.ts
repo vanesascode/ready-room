@@ -1,47 +1,33 @@
-import { SaveConflict, type SaveReply } from "./save";
+import { getJson, HttpError, putJson } from "./http";
+import type { SaveReply } from "./save";
 
 export type Piece = { id: string; title: string };
 export type Script = { markdown: string; pieces: Piece[]; revision: string };
 
 export class ScriptNotFound extends Error {}
 
+const urlOf = (interviewId: string) =>
+  `/api/entrevistas/${encodeURIComponent(interviewId)}/guion`;
+
 export async function fetchScript(interviewId: string): Promise<Script> {
-  const response = await fetch(
-    `/api/entrevistas/${encodeURIComponent(interviewId)}/guion`,
-  );
-  if (response.status === 404) {
-    throw new ScriptNotFound(interviewId);
+  try {
+    return await getJson<Script>(urlOf(interviewId));
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) {
+      throw new ScriptNotFound(interviewId);
+    }
+    throw error;
   }
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return (await response.json()) as Script;
 }
 
-const SAVE_TIMEOUT_MS = 5000;
-
-export async function saveScript(
+export function saveScript(
   interviewId: string,
   markdown: string,
   revision: string,
   backup = false,
 ): Promise<SaveReply> {
-  const response = await fetch(
-    `/api/entrevistas/${encodeURIComponent(interviewId)}/guion`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        backup ? { revision, markdown, backup } : { revision, markdown },
-      ),
-      signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
-    },
+  return putJson(
+    urlOf(interviewId),
+    backup ? { revision, markdown, backup } : { revision, markdown },
   );
-  if (response.status === 409) {
-    throw new SaveConflict();
-  }
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return (await response.json()) as SaveReply;
 }

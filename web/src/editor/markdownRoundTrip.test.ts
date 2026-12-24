@@ -109,6 +109,134 @@ test("an unknown highlight colour opens and is saved as the default blue", () =>
   expect(editor.getMarkdown()).toContain("Un ==color raro==.");
 });
 
+test.each([
+  '<mark data-color="amber">SELECT [s.id](http://s.id), a\\_b, **n**, *c* \\[x\\]</mark>',
+  '<mark data-color="pink">a &lt;b&gt; &amp; c `</mark>` d</mark> fin',
+  "==row\\_factory=dict\\_row==",
+  "==a \\=\\= b==",
+  "*<u>cursiva y subrayado</u>* y ==azul==",
+  '<mark data-color="blue">=a=</mark>',
+  '<mark data-color="blue">a \\=\\=</mark>',
+])("«%s» is saved unchanged however many times it is opened", (line) => {
+  const markdown = `## 1 Uno\n\n${line}`;
+  const editor = reopened(markdown);
+  expect(editor.getHTML()).toContain("<mark");
+  expect(editor.getMarkdown()).toBe(markdown);
+});
+
+test("bold and italic written as HTML keep the text inside them", () => {
+  const editor = open("## 1 Uno\n\n<strong>a\\_b</strong> y <em>c\\_d</em>");
+  expect(editor.getMarkdown()).toBe("## 1 Uno\n\n**a\\_b** y *c\\_d*");
+});
+
+function typeText(editor: Editor, text: string) {
+  const { view } = editor;
+  for (const char of text) {
+    const { from, to } = view.state.selection;
+    if (
+      !view.someProp("handleTextInput", (handle) =>
+        handle(view, from, to, char, () => view.state.tr.insertText(char)),
+      )
+    ) {
+      view.dispatch(view.state.tr.insertText(char));
+    }
+  }
+}
+
+const pasteText = (editor: Editor, text: string) =>
+  editor.view.pasteText(text, new Event("paste") as ClipboardEvent);
+
+test.each([
+  ["typed", typeText],
+  ["pasted", pasteText],
+])("names with underscores keep them when %s and saved", (_how, write) => {
+  const editor = open("## 1 Uno\n\nfichero\n");
+  editor.commands.focus("end");
+  write(editor, " __init__.py y _privado_ x");
+  expect(editor.getText()).toContain("fichero __init__.py y _privado_ x");
+  const again = open(editor.getMarkdown());
+  expect(again.getText()).toContain("fichero __init__.py y _privado_ x");
+  expect(again.getHTML()).not.toMatch(/<strong|<em/);
+});
+
+test.each([
+  ["typed", typeText],
+  ["pasted", pasteText],
+])("asterisks still give bold and italic when %s", (_how, write) => {
+  const editor = open("## 1 Uno\n\nun\n");
+  editor.commands.focus("end");
+  write(editor, " **fuerte** y *suave*");
+  expect(editor.getMarkdown()).toContain("un **fuerte** y *suave*");
+});
+
+test.each([
+  ["typed", typeText],
+  ["pasted", pasteText],
+])("code with == stays as text when %s and saved", (_how, write) => {
+  const code = "if a==b, c==d or a == b and c == d or a === b, c === d";
+  const editor = open("## 1 Uno\n\nun\n");
+  editor.commands.focus("end");
+  write(editor, ` ${code} fin`);
+  expect(editor.getHTML()).not.toContain("<mark");
+  const again = open(editor.getMarkdown());
+  expect(again.getText()).toContain(code);
+  expect(again.getHTML()).not.toContain("<mark");
+  expect(again.getMarkdown()).toBe(editor.getMarkdown());
+});
+
+test("names with underscores written in the file open as text and keep them after saving", () => {
+  const line = "usa __init__.py, _privado_, mi_var y __dos palabras__ aquí";
+  const editor = open(`## 1 El __main__\n\n${line}\n`);
+  expect(editor.getText()).toContain("El __main__");
+  expect(editor.getText()).toContain(line);
+  expect(editor.getHTML()).not.toMatch(/<strong|<em/);
+  const again = open(editor.getMarkdown());
+  expect(again.getText()).toContain(line);
+  expect(again.getMarkdown()).toBe(editor.getMarkdown());
+});
+
+test("underscores inside other formats, links and code open unchanged", () => {
+  const editor = open(
+    "## 1 Uno\n\n**a_b_c** *d_e* ==f_g== [h_i](https://x.com/j_k_l) `m_n` https://x.com/o_p_q ver r_s@x.com\n\n___\n",
+  );
+  const html = editor.getHTML();
+  expect(html).toContain("<strong>a_b_c</strong>");
+  expect(html).toContain("<em>d_e</em>");
+  expect(html).toContain("f_g</mark>");
+  expect(html).toContain('href="https://x.com/j_k_l"');
+  expect(html).toContain("<code>m_n</code>");
+  expect(html).toContain('href="https://x.com/o_p_q"');
+  expect(html).toContain('href="mailto:r_s@x.com"');
+  expect(html).toContain("<hr");
+});
+
+test("== inside code is saved without escapes", () => {
+  const markdown = "## 1 Uno\n\n`a == b`\n\n```\nc == d\n```";
+  expect(open(markdown).getMarkdown()).toBe(markdown);
+});
+
+test.each([
+  ["typed", typeText],
+  ["pasted", pasteText],
+])("== around a text still highlights it when %s", (_how, write) => {
+  const editor = open("## 1 Uno\n\nun\n");
+  editor.commands.focus("end");
+  write(editor, " ==dos palabras==");
+  expect(editor.getMarkdown()).toContain("un ==dos palabras==");
+});
+
+test.each([
+  ["typed", typeText],
+  ["pasted", pasteText],
+])("only web addresses become links when %s, not file names", (_how, write) => {
+  const editor = open("## 1 Uno\n\nun\n");
+  editor.commands.focus("end");
+  write(editor, " main.py y s.id en https://example.com/a fin");
+  expect(editor.getHTML().match(/href="[^"]*"/g)).toEqual([
+    'href="https://example.com/a"',
+  ]);
+});
+
 function selectText(editor: Editor, text: string) {
   let from = -1;
   editor.state.doc.descendants((node, pos) => {
