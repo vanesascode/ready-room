@@ -1,3 +1,5 @@
+import { getJson } from "../api/http";
+
 const LAST_INTERVIEW_KEY = "lastInterview";
 
 export function requestedInterview(): string | null {
@@ -13,9 +15,6 @@ export function rememberInterview(id: string) {
 }
 
 export async function fetchInterviews(): Promise<string[]> {
-  const response = await fetch("/api/entrevistas");
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return ((await response.json()) as { interviews: string[] }).interviews;
+  return (await getJson<{ interviews: string[] }>("/api/entrevistas"))
+    .interviews;
 }

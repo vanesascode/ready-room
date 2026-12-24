@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, toRef } from "vue";
 
 import type { SaveState } from "../api/save";
+import ContextButton from "../context/ContextButton.vue";
 import type { FormatName, Formats } from "../editor/formats";
 import {
   HIGHLIGHT_COLORS,
@@ -11,6 +12,7 @@ import {
 import type { LinkState, LinkTarget } from "../links/links";
 import PiecePicker from "../links/PiecePicker.vue";
 import ShipIcon from "../shared/ShipIcon.vue";
+import ToolIcon from "../shared/ToolIcon.vue";
 import { useDismiss } from "../shared/useDismiss";
 
 const props = defineProps<{
@@ -35,6 +37,7 @@ const emit = defineEmits<{
   deletePiece: [];
   land: [];
   toggleReading: [];
+  openContext: [];
 }>();
 
 const searchText = defineModel<string>("searchText", { required: true });
@@ -98,6 +101,7 @@ const FORMAT_BUTTONS: {
 ];
 
 const landingButton = ref<HTMLButtonElement | null>(null);
+const contextButton = ref<InstanceType<typeof ContextButton> | null>(null);
 const colorsOpen = ref(false);
 const colorMenu = ref<HTMLElement | null>(null);
 const linkWrap = ref<HTMLElement | null>(null);
@@ -123,6 +127,7 @@ onBeforeUnmount(() => (colorsOpen.value = false));
 
 defineExpose({
   focusShip: () => landingButton.value?.focus(),
+  focusContext: () => contextButton.value?.focus(),
   closeColors: () => (colorsOpen.value = false),
 });
 </script>
@@ -168,7 +173,11 @@ defineExpose({
           @mousedown.prevent
           @click="pressFormat(button.name, formats[button.name].active)"
         >
-          {{ button.text }}
+          <template v-if="button.name === 'highlight'">
+            <ToolIcon name="highlight" />
+            <span class="visually-hidden">{{ button.text }}</span>
+          </template>
+          <template v-else>{{ button.text }}</template>
         </button>
         <div
           v-if="button.name === 'highlight' && colorsOpen"
@@ -205,7 +214,8 @@ defineExpose({
           @mousedown.prevent
           @click="emit('toggleLink')"
         >
-          Enlazar
+          <ToolIcon name="link" />
+          <span class="visually-hidden">Enlazar</span>
         </button>
         <PiecePicker
           v-if="linkOpen"
@@ -222,8 +232,10 @@ defineExpose({
         title="Borrar la pieza abierta"
         @click="emit('deletePiece')"
       >
-        Borrar pieza
+        <ToolIcon name="delete" />
+        <span class="visually-hidden">Borrar pieza</span>
       </button>
+      <ContextButton ref="contextButton" @open="emit('openContext')" />
     </template>
     <button
       v-if="interviewing"

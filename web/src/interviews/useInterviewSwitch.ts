@@ -6,7 +6,7 @@ import { openInterview } from "./openInterview";
 
 export function useInterviewSwitch(options: {
   interviewId: Ref<string>;
-  saver: Ref<Saver | null>;
+  savers: () => Saver[];
   notice: Ref<string | null>;
 }) {
   const interviews = ref<string[]>([]);
@@ -30,13 +30,16 @@ export function useInterviewSwitch(options: {
     if (id === options.interviewId.value) {
       return;
     }
-    const saver = options.saver.value;
-    if (saver?.hasUnsaved()) {
-      await saver.saveNow();
-      if (saver.hasUnsaved()) {
-        options.notice.value = `Hay cambios sin guardar, así que sigues en «${options.interviewId.value}». Cuando ponga «Guardado», vuelve a elegir «${id}».`;
+    const unsaved = () =>
+      options.savers().filter((saver) => saver.hasUnsaved());
+    await Promise.all(unsaved().map((saver) => saver.saveNow()));
+    if (unsaved().length > 0) {
+      if (unsaved().some((saver) => saver.hasConflict())) {
+        options.notice.value = `Sigues en «${options.interviewId.value}» porque aquí hay un texto que cambió en otra pestaña y ya no se guarda. Copia lo que quieras conservar y recarga la página antes de elegir «${id}».`;
         return;
       }
+      options.notice.value = `Hay cambios sin guardar, así que sigues en «${options.interviewId.value}». Cuando ponga «Guardado», vuelve a elegir «${id}».`;
+      return;
     }
     openInterview(id);
   }

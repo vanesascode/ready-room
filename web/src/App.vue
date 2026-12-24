@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 import { useScript } from "./api/useScript";
+import ContextButton from "./context/ContextButton.vue";
+import ContextNotices from "./context/ContextNotices.vue";
+import ContextView from "./context/ContextView.vue";
+import { useContextTexts } from "./context/useContextTexts";
 import type { Rejection } from "./editor/pieceGuard";
 import { noFormats, type Formats } from "./editor/formats";
 import ScriptDocument from "./editor/ScriptDocument.vue";
@@ -23,6 +27,7 @@ import ConfirmDialog from "./shared/ConfirmDialog.vue";
 
 const scriptDocument = ref<InstanceType<typeof ScriptDocument> | null>(null);
 const toolbar = ref<InstanceType<typeof AppToolbar> | null>(null);
+const emptyScriptContext = ref<InstanceType<typeof ContextButton> | null>(null);
 const bottomBar = ref<InstanceType<typeof AppBottomBar> | null>(null);
 const formats = ref<Formats>(noFormats());
 const rejection = ref<Rejection | null>(null);
@@ -72,8 +77,24 @@ const {
   speechItems: (from) => scriptDocument.value?.speechItems(from) ?? [],
 });
 
+const {
+  contextOpen,
+  activeContext,
+  contextTexts,
+  unsavedContexts,
+  contextSavers,
+  openContext,
+  closeContext,
+  loadContext,
+  editContext,
+  retryContext,
+} = useContextTexts(interviewId);
+
 const { interviewing, editing, setInterviewing } = useInterviewMode({
-  onTakeoff: stopReading,
+  onTakeoff() {
+    stopReading();
+    closeContext();
+  },
   focusUndoButton: (on) => (on ? toolbar : bottomBar).value?.focusShip(),
 });
 
@@ -109,7 +130,11 @@ const {
   openInterviews,
   closeInterviews,
   chooseInterview,
-} = useInterviewSwitch({ interviewId, saver, notice });
+} = useInterviewSwitch({
+  interviewId,
+  savers: () => [...(saver.value ? [saver.value] : []), ...contextSavers()],
+  notice,
+});
 
 const {
   link,
@@ -152,6 +177,19 @@ function showFormats(state: Formats) {
   toolbar.value?.closeColors();
 }
 
+function showContext() {
+  stopReading();
+  hideLinkMenu();
+  openContext();
+}
+
+async function backToScript() {
+  closeContext();
+  await nextTick();
+  toolbar.value?.focusContext();
+  emptyScriptContext.value?.focus();
+}
+
 function onEdited() {
   rejection.value = null;
   hideLinkMenu();
@@ -174,7 +212,7 @@ function onEdited() {
     <div class="bars" aria-hidden="true"><i /><i /><i /></div>
   </div>
   <AppToolbar
-    v-if="scriptState === 'ready'"
+    v-if="scriptState === 'ready' && !contextOpen"
     ref="toolbar"
     v-model:search-text="searchText"
     v-model:search-body="searchBody"
@@ -196,7 +234,11 @@ function onEdited() {
     @delete-piece="askToDelete"
     @land="setInterviewing(false)"
     @toggle-reading="toggleReading"
+    @open-context="showContext"
   />
+  <div v-if="scriptState === 'empty' && !contextOpen" class="search">
+    <ContextButton ref="emptyScriptContext" @open="showContext" />
+  </div>
   <AppNotices
     v-model:rejection="rejection"
     v-model:notice="notice"
@@ -205,8 +247,14 @@ function onEdited() {
     @retry="saver?.retryNow()"
     @reload="reload"
   />
+  <ContextNotices
+    :names="unsavedContexts"
+    :texts="contextTexts"
+    @retry="retryContext"
+    @reload="reload"
+  />
   <div class="workspace">
-    <aside class="side">
+    <aside class="side" :inert="contextOpen || undefined">
       <div class="label">// esquema</div>
       <ScriptOutline
         v-if="scriptState === 'ready' && script && results.length > 0"
@@ -257,6 +305,7 @@ function onEdited() {
     <main
       class="text"
       data-testid="script-scroll"
+      :inert="contextOpen || undefined"
       @scroll="
         updateActivePiece($event);
         hideLinkMenu();
@@ -304,6 +353,14 @@ function onEdited() {
         @selection-moved="hideLinkMenu"
       />
     </main>
+    <ContextView
+      v-if="contextOpen"
+      v-model:active="activeContext"
+      :texts="contextTexts"
+      @edit="editContext"
+      @load="loadContext"
+      @close="backToScript"
+    />
   </div>
   <LinkMenu
     v-if="linkMenu"

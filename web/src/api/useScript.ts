@@ -6,6 +6,7 @@ import {
   rememberInterview,
   requestedInterview,
 } from "../interviews/interviews";
+import { useLeaveWarning } from "../shared/useLeaveWarning";
 import { fetchHealth } from "./health";
 import { createSaver, type Saver, type SaveState } from "./save";
 import { fetchScript, saveScript, ScriptNotFound, type Script } from "./script";
@@ -81,26 +82,18 @@ export function useScript(getMarkdown: () => string | null) {
     }
   }
 
-  function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (saver.value?.hasUnsaved()) {
-      event.preventDefault();
-    }
-  }
+  useLeaveWarning(() => saver.value?.hasUnsaved() ?? false);
 
   function reload() {
     window.location.reload();
   }
 
   onMounted(() => {
-    window.addEventListener("beforeunload", warnBeforeLeaving);
     void loadHealth();
     void loadScript();
   });
 
-  onBeforeUnmount(() => {
-    saver.value?.dispose();
-    window.removeEventListener("beforeunload", warnBeforeLeaving);
-  });
+  onBeforeUnmount(() => saver.value?.dispose());
 
   return {
     interviewId,

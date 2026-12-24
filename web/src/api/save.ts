@@ -5,16 +5,16 @@ export type SaveReply = { revision: string; pieces: Piece[] };
 
 export class SaveConflict extends Error {}
 
-type SaverOptions = {
+type SaverOptions<Reply extends { revision: string }> = {
   send: (
     markdown: string,
     revision: string,
     backup?: boolean,
-  ) => Promise<SaveReply>;
+  ) => Promise<Reply>;
   getMarkdown: () => string | null;
   revision: string;
   onState: (state: SaveState) => void;
-  onSaved: (markdown: string, reply: SaveReply) => void;
+  onSaved: (markdown: string, reply: Reply) => void;
 };
 
 export type Saver = {
@@ -22,18 +22,22 @@ export type Saver = {
   retryNow: () => void;
   saveNow: (backup?: boolean) => Promise<void>;
   hasUnsaved: () => boolean;
+  hasConflict: () => boolean;
   dispose: () => void;
 };
 
 export const SAVE_DELAY_MS = 1000;
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 5000];
 
-export function createSaver(options: SaverOptions): Saver {
+export function createSaver<Reply extends { revision: string } = SaveReply>(
+  options: SaverOptions<Reply>,
+): Saver {
   let revision = options.revision;
   let edits = 0;
   let savedEdits = 0;
   let saving = false;
   let stopped = false;
+  let conflict = false;
   let failures = 0;
   let forceBackup = false;
   let current: Promise<void> = Promise.resolve();
@@ -65,7 +69,7 @@ export function createSaver(options: SaverOptions): Saver {
     const sentEdits = edits;
     const backup = forceBackup;
     options.onState("saving");
-    let reply: SaveReply;
+    let reply: Reply;
     try {
       reply = await (backup
         ? options.send(markdown, revision, true)
@@ -76,6 +80,7 @@ export function createSaver(options: SaverOptions): Saver {
         return;
       }
       if (error instanceof SaveConflict) {
+        conflict = true;
         stopped = true;
         options.onState("conflict");
         return;
@@ -120,6 +125,7 @@ export function createSaver(options: SaverOptions): Saver {
       await flush();
     },
     hasUnsaved: () => edits !== savedEdits,
+    hasConflict: () => conflict,
     dispose() {
       stopped = true;
       clearTimeout(timer);
