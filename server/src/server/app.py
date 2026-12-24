@@ -13,6 +13,7 @@ from server.script_store import (
     RevisionConflict,
     ScriptNotWritable,
     ScriptUnreadable,
+    list_interviews,
     read_script,
     save_script,
 )
@@ -31,6 +32,10 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/entrevistas")
+    def get_interviews() -> dict[str, list[str]]:
+        return {"interviews": list_interviews(app.state.data_dir)}
 
     @app.get("/api/entrevistas/{interview_id}/guion")
     def get_script(interview_id: str) -> dict[str, object]:

@@ -6,6 +6,8 @@ import type { Rejection } from "./editor/pieceGuard";
 import { noFormats, type Formats } from "./editor/formats";
 import ScriptDocument from "./editor/ScriptDocument.vue";
 import { useInterviewMode } from "./interview/useInterviewMode";
+import InterviewTitle from "./interviews/InterviewTitle.vue";
+import { useInterviewSwitch } from "./interviews/useInterviewSwitch";
 import AppBottomBar from "./layout/AppBottomBar.vue";
 import AppNotices from "./layout/AppNotices.vue";
 import AppToolbar from "./layout/AppToolbar.vue";
@@ -102,6 +104,14 @@ const {
 });
 
 const {
+  interviews,
+  interviewsOpen,
+  openInterviews,
+  closeInterviews,
+  chooseInterview,
+} = useInterviewSwitch({ interviewId, saver, notice });
+
+const {
   link,
   setLinkState,
   linkOpen,
@@ -129,7 +139,9 @@ const scriptMessages = computed(() => ({
   loading: "Cargando guion…",
   empty: "Aún no hay guion. Empieza a escribir.",
   ready: "",
-  "not-found": `No existe la entrevista «${interviewId}». Crea su carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example y abre ?entrevista=ejemplo.`,
+  "not-found": `No existe la entrevista «${interviewId.value}». Elige otro guion en el título, crea su carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example y abre ?entrevista=ejemplo.`,
+  "no-interviews":
+    "Aún no hay guiones. Crea una carpeta con un guion.md en la carpeta de datos, o crea la entrevista «ejemplo» con npm run seed:example, y recarga la página.",
   error: "No se puede cargar el guion",
 }));
 
@@ -150,7 +162,14 @@ function onEdited() {
 <template>
   <div v-if="!interviewing" class="top" data-testid="top-bar">
     <div class="elbow" />
-    <h1 :title="interviewId">{{ interviewId }}</h1>
+    <InterviewTitle
+      :current="interviewId"
+      :interviews="interviews"
+      :open="interviewsOpen"
+      @open="openInterviews"
+      @close="closeInterviews"
+      @choose="chooseInterview"
+    />
     <div class="cap" />
     <div class="bars" aria-hidden="true"><i /><i /><i /></div>
   </div>

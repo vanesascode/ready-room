@@ -84,7 +84,7 @@ test("shows loading while the script has not arrived", () => {
   expect(scriptText(wrapper)).toBe("Cargando guion…");
 });
 
-test("loads the demo interview by default and shows its outline and text", async () => {
+test("loads the last opened interview and shows its outline and text", async () => {
   const fetchMock = stubServer(HEALTH_OK, twoPieces());
   const wrapper = await open();
   expect(fetchMock).toHaveBeenCalledWith("/api/entrevistas/demo/guion");

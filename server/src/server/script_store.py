@@ -106,6 +106,21 @@ def _locate(data_dir: Path, interview_id: str) -> tuple[Path, Path]:
     return folder, path
 
 
+def _has_script(data_dir: Path, name: str) -> bool:
+    try:
+        _, path = _locate(data_dir, name)
+    except InterviewNotFound:
+        return False
+    return path.is_file()
+
+
+def list_interviews(data_dir: Path) -> list[str]:
+    names = [entry.name for entry in data_dir.iterdir()]
+    return sorted(
+        (name for name in names if _has_script(data_dir, name)), key=str.casefold
+    )
+
+
 def _read_bytes(path: Path) -> bytes:
     if not path.exists():
         return b""
