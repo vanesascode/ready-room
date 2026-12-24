@@ -180,6 +180,7 @@ function showFormats(state: Formats) {
 function showContext() {
   stopReading();
   hideLinkMenu();
+  closeLinkPicker(false);
   openContext();
 }
 

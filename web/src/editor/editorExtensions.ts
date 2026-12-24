@@ -19,6 +19,7 @@ import {
 } from "./highlightColors";
 import { htmlMark, readHtmlMark } from "./htmlMarks";
 import { LITERAL_EQUALS, LiteralEqualsMarkdown } from "./literalEquals";
+import { LiteralUnderscores } from "./literalUnderscores";
 import { PieceHeading } from "./pieceHeading";
 import { pieceMarks } from "./pieceMarks";
 
@@ -136,6 +137,7 @@ export function editorExtensions() {
     htmlMark("bold", "strong"),
     htmlMark("italic", "em"),
     TableKit,
+    LiteralUnderscores,
     LiteralEqualsMarkdown,
     pieceMarks(),
   ];

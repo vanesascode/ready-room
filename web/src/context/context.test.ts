@@ -186,6 +186,9 @@ test("a text that could not be loaded cannot be written until it loads", async (
   server.getStatus = 500;
   const wrapper = await openContext();
   expect(wrapper.find("[data-testid=context-text-cv]").exists()).toBe(false);
+  expect(wrapper.get("[data-testid=context-load-error-cv]").text()).toContain(
+    "cv.md está guardado en UTF-8",
+  );
   server.getStatus = 200;
   await wrapper
     .get("[data-testid=context-load-error-cv] button")

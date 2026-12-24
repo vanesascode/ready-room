@@ -128,7 +128,8 @@ onMounted(() => focusTab(active.value));
       >
         <span>
           No se puede cargar «{{ CONTEXT_LABELS[name] }}». Comprueba que el
-          servidor está en marcha.
+          servidor está en marcha y que el fichero {{ name }}.md está guardado
+          en UTF-8.
         </span>
         <button type="button" @click="emit('load', name)">Reintentar</button>
       </div>

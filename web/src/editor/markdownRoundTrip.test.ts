@@ -184,6 +184,32 @@ test.each([
   expect(again.getMarkdown()).toBe(editor.getMarkdown());
 });
 
+test("names with underscores written in the file open as text and keep them after saving", () => {
+  const line = "usa __init__.py, _privado_, mi_var y __dos palabras__ aquí";
+  const editor = open(`## 1 El __main__\n\n${line}\n`);
+  expect(editor.getText()).toContain("El __main__");
+  expect(editor.getText()).toContain(line);
+  expect(editor.getHTML()).not.toMatch(/<strong|<em/);
+  const again = open(editor.getMarkdown());
+  expect(again.getText()).toContain(line);
+  expect(again.getMarkdown()).toBe(editor.getMarkdown());
+});
+
+test("underscores inside other formats, links and code open unchanged", () => {
+  const editor = open(
+    "## 1 Uno\n\n**a_b_c** *d_e* ==f_g== [h_i](https://x.com/j_k_l) `m_n` https://x.com/o_p_q ver r_s@x.com\n\n___\n",
+  );
+  const html = editor.getHTML();
+  expect(html).toContain("<strong>a_b_c</strong>");
+  expect(html).toContain("<em>d_e</em>");
+  expect(html).toContain("f_g</mark>");
+  expect(html).toContain('href="https://x.com/j_k_l"');
+  expect(html).toContain("<code>m_n</code>");
+  expect(html).toContain('href="https://x.com/o_p_q"');
+  expect(html).toContain('href="mailto:r_s@x.com"');
+  expect(html).toContain("<hr");
+});
+
 test("== inside code is saved without escapes", () => {
   const markdown = "## 1 Uno\n\n`a == b`\n\n```\nc == d\n```";
   expect(open(markdown).getMarkdown()).toBe(markdown);

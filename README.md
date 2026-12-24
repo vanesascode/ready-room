@@ -37,17 +37,30 @@ El guion, el CV, la oferta y la configuración **no van en el repo**: viven en u
 
 `server/.env` está en `.gitignore`: no se sube. Una variable de entorno `DATA_DIR` del sistema, si existe, gana sobre el fichero.
 
-**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una un único fichero llamado exactamente `guion.md`.
+**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una su guion en un fichero llamado exactamente `guion.md`.
 
 ```
 carpeta-de-datos\
+  config.json
   ejemplo\guion.md
   mi-prueba\guion.md
+  mi-prueba\contexto.md, cv.md, oferta.md
 ```
 
-- La app lee **solo `guion.md`**. Cualquier otro fichero de esa carpeta (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
+- Solo tienes que crear `guion.md`. La app crea `contexto.md`, `cv.md` y `oferta.md` cuando los rellenas con el botón «Contexto», y guarda copias del guion en `backups\`. Cualquier otro fichero (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
 - El nombre de la carpeta es el nombre de la entrevista: letras, números, guiones y guion bajo, sin espacios.
 - Una pieza del guion es un título `## 7 Título`: un número entero que no se repite, y después el título.
+
+**`config.json`:** los ajustes de la futura IA. La app lo crea la primera vez que arranca y después solo lo lee; se cambia con un editor de texto y se reinicia la app.
+
+| Ajuste | Qué es | Valor inicial |
+|---|---|---|
+| `sensitive_terms` | Palabras que nunca deben enviarse a la IA, entre comillas y separadas por comas | `[]` |
+| `ai_enabled` | IA encendida (`true`) o apagada (`false`) | `true` |
+| `cost_warning_eur` | Euros al mes a los que avisa | `5` |
+| `cost_limit_eur` | Euros al mes a los que se bloquea | `10` |
+
+La IA aún no está construida: hoy estos ajustes se guardan, pero no se usan. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras.
 
 ## Arrancar
 

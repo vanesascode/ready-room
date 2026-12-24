@@ -197,6 +197,8 @@ def test_the_closing_hashes_of_a_heading_are_not_part_of_its_title(
         (r"## 1 Lista \[a\] \#", "Lista [a] #"),
         (r"## 1 C:\\datos", r"C:\datos"),
         (r"## 1 C:\datos", r"C:\datos"),
+        ("## 1 R&amp;D: a &lt; b &gt; c", "R&D: a < b > c"),
+        ("## 1 Escribir &amp;lt;", "Escribir &lt;"),
     ],
 )
 def test_titles_are_given_without_markdown_escapes(heading: str, title: str) -> None:

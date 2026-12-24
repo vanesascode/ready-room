@@ -21,6 +21,7 @@ _BACKUP_STAMP = "%Y-%m-%d-%H%M%S"
 _PIECE_HEADING = re.compile(r"## ([0-9]+)(?:[ \t]+(.*?))?[ \t]*")
 _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+_ENTITIES = (("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&"))
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _INTERVIEW_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
@@ -87,6 +88,8 @@ def derive_pieces(markdown: str) -> list[Piece]:
             if heading:
                 title = _CLOSING_HASHES.sub("", heading.group(2) or "").strip()
                 title = _ESCAPE.sub(r"\1", title)
+                for entity, char in _ENTITIES:
+                    title = title.replace(entity, char)
                 pieces.append(Piece(heading.group(1), title or UNTITLED))
     return pieces
 

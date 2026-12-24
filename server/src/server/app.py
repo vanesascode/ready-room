@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from server.app_config import load_app_config
 from server.config import load_data_dir
 from server.context_store import ContextName, read_context, save_context
 from server.script_store import (
@@ -54,6 +55,7 @@ def _store_errors() -> Iterator[None]:
 def create_app(data_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="Interview assistant")
     app.state.data_dir = data_dir if data_dir is not None else load_data_dir()
+    app.state.config = load_app_config(app.state.data_dir)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
