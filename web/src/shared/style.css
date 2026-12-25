@@ -809,6 +809,9 @@ body {
   margin: 6px 0;
   padding-left: 22px;
 }
+.script-document [data-indent] {
+  margin-left: calc(var(--indent) * 24px);
+}
 .script-document h3 {
   font: 500 20px/1.2 var(--head);
   color: var(--orange);

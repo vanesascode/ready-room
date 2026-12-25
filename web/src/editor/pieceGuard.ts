@@ -225,6 +225,7 @@ export function pieceGuard(
             empty &&
             $from.parentOffset === 0 &&
             $from.parent.content.size > 0 &&
+            !$from.parent.attrs.indent &&
             Boolean(
               $from.index(0) > 0 &&
               $from.doc.child($from.index(0) - 1).attrs.pieceId,
