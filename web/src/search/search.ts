@@ -8,6 +8,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
 const LINE_PREFIX =
   /^ {0,3}(?:(?:>[ \t]?)+|#{1,6}[ \t]+|[-*+][ \t]+|\d+[.)][ \t]+)+/;
+const INDENT_MARK = /^<!-- sangria: \d+ -->[ \t]*$/;
 const HTML_TAG = /<\/?[a-z][^>]*>/gi;
 const MARKDOWN_ESCAPE = /\\([\\`*_{}[\]()#+\-.!|>~=])/g;
 const INLINE_MARKS = /\*+|~~|`+|__+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu;
@@ -34,7 +35,7 @@ function closesFence(line: string, opening: string): boolean {
 function visibleText(markdown: string): string {
   return markdown
     .split("\n")
-    .map((line) => line.replace(LINE_PREFIX, ""))
+    .map((line) => line.replace(INDENT_MARK, "").replace(LINE_PREFIX, ""))
     .join(" ")
     .replace(LINK, "$1")
     .replace(MARKDOWN_ESCAPE, "$1")

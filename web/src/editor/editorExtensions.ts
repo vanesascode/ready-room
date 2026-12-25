@@ -18,6 +18,7 @@ import {
   paletteVariable,
 } from "./highlightColors";
 import { htmlMark, readHtmlMark } from "./htmlMarks";
+import { indentExtensions } from "./indent";
 import { LITERAL_EQUALS, LiteralEqualsMarkdown } from "./literalEquals";
 import { LiteralUnderscores } from "./literalUnderscores";
 import { PieceHeading } from "./pieceHeading";
@@ -137,6 +138,7 @@ export function editorExtensions() {
     htmlMark("bold", "strong"),
     htmlMark("italic", "em"),
     TableKit,
+    ...indentExtensions,
     LiteralUnderscores,
     LiteralEqualsMarkdown,
     pieceMarks(),

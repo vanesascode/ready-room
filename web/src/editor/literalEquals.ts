@@ -1,6 +1,8 @@
 import type { JSONContent } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 
+import { applyIndentMarks, withIndentMarks } from "./indent";
+
 export const LITERAL_EQUALS = "\uE010";
 
 function protect(node: JSONContent): JSONContent {
@@ -24,9 +26,13 @@ function protect(node: JSONContent): JSONContent {
 export const LiteralEqualsMarkdown = Markdown.extend({
   onBeforeCreate(event) {
     this.parent?.(event);
+    const content = this.editor.options.content;
+    if (content && typeof content === "object" && !Array.isArray(content)) {
+      this.editor.options.content = applyIndentMarks(content as JSONContent);
+    }
     this.editor.getMarkdown = () =>
       this.storage.manager
-        .serialize(protect(this.editor.getJSON()))
+        .serialize(protect(withIndentMarks(this.editor.getJSON())))
         .replaceAll(LITERAL_EQUALS, "\\=");
   },
 });

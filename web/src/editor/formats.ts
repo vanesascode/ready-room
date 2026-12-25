@@ -1,5 +1,7 @@
 import type { Editor } from "@tiptap/core";
 
+import { indentAt, keepIndent } from "./indent";
+
 export const FORMAT_NAMES = [
   "italic",
   "underline",
@@ -66,6 +68,9 @@ export function noFormats(): Formats {
 
 export function applyFormat(current: Editor, name: FormatName) {
   if (canToggle(current, name)) {
-    toggle(current, name).run();
+    const indent = BLOCK_FORMATS.includes(name) ? indentAt(current.state) : 0;
+    toggle(current, name)
+      .command(({ tr }) => keepIndent(tr, indent))
+      .run();
   }
 }
