@@ -97,3 +97,9 @@ npm run check   # comprueba el código
 ```
 
 La primera vez, sigue la [guía de instalación](docs/DESARROLLO.md).
+
+## Licencia
+
+Código disponible para uso no comercial, con la licencia [PolyForm Noncommercial 1.0.0](LICENSE). Puedes usarlo, copiarlo y modificarlo para estudiar, para proyectos personales o en entidades sin ánimo de lucro, conservando la licencia y el aviso de autoría. No puedes venderlo ni darle un uso comercial.
+
+La licencia no cubre las marcas de Star Trek, que son de sus propietarios, ni las tipografías Oswald, Inter y JetBrains Mono, que tienen [su propia licencia](web/public/fonts) (OFL).
