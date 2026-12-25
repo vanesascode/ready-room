@@ -1,76 +1,78 @@
+English | [Español](README_ES.md)
+
 <p align="center">
-  <img src="docs/assets/banner.svg" width="100%" alt="Ready Room, con una ventana a un planeta con anillo: estudia, toma apuntes y llega con la respuesta a mano. Hecho con Python 3.13, FastAPI, Vue 3, TipTap y TypeScript.">
+  <img src="docs/assets/banner.svg" width="100%" alt="Ready Room, with a window onto a ringed planet: study, take notes and arrive with the answer at hand. Built with Python 3.13, FastAPI, Vue 3, TipTap and TypeScript.">
 </p>
 
-Una app personal para **estudiar** y para **preparar entrevistas**, a partes iguales. Tomo apuntes mientras aprendo y, con esa base, escribo, practico y consulto el guion de la entrevista. Corre entera en tu ordenador.
+A personal app for **studying** and for **preparing interviews**, in equal parts. I take notes while I learn and, building on them, I write, practise and look up my interview script. It runs entirely on your own computer.
 
-> **Estado:** en construcción. Ya se puede escribir, buscar, enlazar y consultar, tanto apuntes como guiones. La revisión con IA y el simulacro de preguntas están diseñados, pero aún no construidos.
+> **Status:** in progress. You can already write, search, link and look things up, in both notes and scripts. The AI review and the mock questions are designed but not built yet. The app's interface and its documentation are in Spanish.
 
-## Para qué la uso
+## What I use it for
 
-| 50 % estudiar | 50 % preparar entrevistas |
+| 50% studying | 50% preparing interviews |
 |---|---|
-| Tomo apuntes de lo que aprendo, los ordeno en piezas y enlazo los conceptos entre sí | Escribo mis respuestas, las practico y las tengo a mano durante la entrevista |
+| I take notes on what I learn, organise them into pieces and link the concepts together | I write my answers, practise them and keep them at hand during the interview |
 
-Van juntas porque para preparar una entrevista primero hay que estudiar.
+They go together because preparing an interview starts with studying.
 
-## Antes y después
+## Before and after
 
-**Antes:** mi guion vivía en un Google Doc, cómodo para escribir pero lento para encontrar algo, o en una web hecha a mano, rápida para consultar pero incómoda de editar. En plena entrevista tardaba entre 2 y 4 segundos en llegar a cada respuesta, así que acababa tirando de memoria.
+**Before:** my script lived in a Google Doc, comfortable to write in but slow to search, or in a hand-made web page, quick to look things up in but awkward to edit. In the middle of an interview it took me 2 to 4 seconds to reach each answer, so I ended up relying on memory.
 
-**Ahora:** estudio, escribo y consulto en el mismo sitio. Cada tema o respuesta es una pieza con su botón de color, y llego a ella con un clic, con el buscador o saltando desde otra pieza.
+**Now:** I study, write and look things up in the same place. Each topic or answer is a piece with its own coloured button, and I get to it with one click, with the search box or by jumping from another piece.
 
-<sub>Los 2-4 segundos son una estimación mía. El objetivo es bajar a 1 segundo, y está por medir.</sub>
+<sub>The 2-4 seconds are my own estimate. The goal is to get down to 1 second, and it has yet to be measured.</sub>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="720" alt="Demostración con datos inventados. Se escribe un apunte sobre índices en SQL y se enlaza la palabra caché con su explicación; al hacer clic en el enlace, la app salta a esa pieza. Después se arrastra la pieza Un reto técnico al principio del esquema y el texto cambia de orden. Un clic en otra pieza lleva a ella. Por último se despega al modo entrevista, se busca la palabra reto, la app llega a esa respuesta y un enlace lleva a la explicación de la caché.">
+  <img src="docs/assets/demo.gif" width="720" alt="Demo with made-up data. A note about SQL indexes is written and the word caché (cache) is linked to its explanation; clicking the link makes the app jump to that piece. Then the piece Un reto técnico (A technical challenge) is dragged to the top of the outline and the text changes order. A click on another piece leads to it. Finally the app launches into interview mode, the word reto (challenge) is searched, the app goes to that answer and a link leads to the explanation of the cache.">
 </p>
 
 <details>
-<summary>Ver una captura fija</summary>
+<summary>See a still screenshot</summary>
 <p align="center">
-  <img src="docs/assets/demo-final.png" width="720" alt="La app en modo edición: el esquema de piezas de colores a la izquierda y el texto a la derecha.">
+  <img src="docs/assets/demo-final.png" width="720" alt="The app in edit mode: the outline of coloured pieces on the left and the text on the right.">
 </p>
 </details>
 
-## Qué hace
+## What it does
 
-| Acción | Para qué sirve |
+| Action | What it is for |
 |---|---|
-| **Escribir** | Texto con formato, listas, tablas y colores. Se guarda solo, con copias de seguridad. |
-| **Buscar** | Encuentra una palabra en todo el texto mientras la escribes. |
-| **Enlazar** | Une dos conceptos o respuestas y salta de una a otra. |
-| **Ordenar** | Arrastra una pieza en el esquema y el texto se mueve con ella. |
-| **Despegar** | Modo entrevista: quita los botones de edición y deja solo lo que necesitas para leer. |
+| **Write** | Text with formatting, lists, tables and colours. It saves itself, with backups. |
+| **Search** | Finds a word across the whole text as you type it. |
+| **Link** | Connects two concepts or answers and jumps from one to the other. |
+| **Reorder** | Drag a piece in the outline and its text moves with it. |
+| **Launch** | Interview mode: removes the editing buttons and leaves only what you need to read. |
 
-## Inspiración: el puente de una nave estelar
+## Inspiration: the bridge of a starship
 
-**¿Por qué Ready Room?** Es el despacho del capitán Picard, junto al puente: donde lee, piensa y se prepara antes de salir a actuar. Esta app es el mío.
+**Why Ready Room?** It is Captain Picard's office, next to the bridge: where he reads, thinks and prepares before going out to act. This app is mine.
 
-Soy una trekkie, y estudiar motiva mucho más si parece que estás en el puente de la Enterprise.
+I'm a Trekkie, and studying is far more motivating when it feels like being on the bridge of the Enterprise.
 
-El diseño se inspira en **LCARS** (*Library Computer Access/Retrieval System*), la interfaz de los ordenadores de la Flota Estelar que Michael Okuda creó para *Star Trek: La nueva generación*. Sus barras curvas, sus píldoras de colores y su fondo negro son los de la nave del capitán Picard, la Enterprise-D.
+The design is inspired by **LCARS** (*Library Computer Access/Retrieval System*), the interface of Starfleet's computers that Michael Okuda created for *Star Trek: The Next Generation*. Its curved bars, coloured pills and black background are those of Captain Picard's ship, the Enterprise-D.
 
-No es solo decoración. LCARS imagina un ordenador al que preguntas algo y te lleva a la respuesta, y eso es justo lo que necesito cuando estudio y cuando me entrevistan:
+It is not just decoration. LCARS imagines a computer that you ask something and it takes you to the answer, and that is exactly what I need when I study and when I am interviewed:
 
-| En la nave | En la app |
+| On the ship | In the app |
 |---|---|
-| La biblioteca del ordenador | Mis apuntes y mis guiones, divididos en piezas |
-| Los paneles de colores | El esquema: cada pieza es un botón, a un clic |
-| Prepararse antes de la misión | Estudiar, escribir y enlazar conceptos |
-| Despegar | El modo entrevista: fuera los controles de edición, solo lo imprescindible |
+| The computer's library | My notes and my scripts, divided into pieces |
+| The coloured panels | The outline: each piece is a button, one click away |
+| Preparing before the mission | Studying, writing and linking concepts |
+| Launching | Interview mode: no editing controls, just the essentials |
 
-También me gusta lo que hay detrás: una tripulación que explora por curiosidad, que aprende de lo que no conoce y que llega preparada. Así quiero ir yo a una entrevista.
+I also like what lies behind it: a crew that explores out of curiosity, learns from what it doesn't know and arrives prepared. That is how I want to walk into an interview.
 
-<sub>Proyecto personal de una fan, sin ánimo de lucro ni relación con los titulares de Star Trek. Star Trek, LCARS y los nombres relacionados son marcas de sus propietarios.</sub>
+<sub>A fan's personal, non-profit project, not affiliated with the owners of Star Trek. Star Trek, LCARS and related names are trademarks of their owners.</sub>
 
-## Cómo se hizo
+## How it was built
 
 ```mermaid
 flowchart LR
-  A["Navegador<br>Vue + TipTap"] <--> B["Servidor local<br>FastAPI"]
-  B <--> C[("Tus ficheros<br>Markdown")]
-  B -.-> D["IA<br>por construir"]
+  A["Browser<br>Vue + TipTap"] <--> B["Local server<br>FastAPI"]
+  B <--> C[("Your files<br>Markdown")]
+  B -.-> D["AI<br>not built yet"]
   classDef lilac fill:#b9a2f1,stroke:#b9a2f1,color:#0b0a0f
   classDef orange fill:#ffa252,stroke:#ffa252,color:#0b0a0f
   classDef amber fill:#ffc04b,stroke:#ffc04b,color:#0b0a0f
@@ -81,27 +83,27 @@ flowchart LR
   class D pending
 ```
 
-| Decisión | Por qué |
+| Decision | Why |
 |---|---|
-| [App local](docs/adr/ADR-001-app-local-web.md), sin nube ni cuentas | Los apuntes, el guion y el CV se quedan en mi disco, y alojarla cuesta 0 € |
-| [Markdown en ficheros](docs/adr/ADR-002-formato-y-almacenamiento.md), sin base de datos | Puedo leer y copiar mis textos aunque la app no funcione |
-| [Python y Vue](docs/adr/ADR-005-stack-y-calidad.md) | Python por sus herramientas para evaluar IA; Vue con TipTap por el editor |
-| [Reglas de la IA en el código](docs/adr/ADR-004-p1-y-p4-por-mecanismo.md), no solo en las instrucciones (diseñado) | Pedirle a un modelo que no invente no es una garantía: el servidor comprobará cada cita |
-| [Lógica separada del diseño](docs/ARCHITECTURE.md) | Puedo cambiar el aspecto sin tocar las reglas ni sus pruebas |
+| [Local app](docs/adr/ADR-001-app-local-web.md), no cloud and no accounts | My notes, script and CV stay on my disk, and hosting it costs €0 |
+| [Markdown in files](docs/adr/ADR-002-formato-y-almacenamiento.md), no database | I can read and copy my texts even if the app doesn't work |
+| [Python and Vue](docs/adr/ADR-005-stack-y-calidad.md) | Python for its AI evaluation tools; Vue with TipTap for the editor |
+| [AI rules in the code](docs/adr/ADR-004-p1-y-p4-por-mecanismo.md), not only in the prompt (designed) | Asking a model not to make things up is no guarantee: the server will check every quote |
+| [Logic separate from design](docs/ARCHITECTURE.md) | I can change the look without touching the rules or their tests |
 
-**Método:** primero el problema, después la especificación y al final el código, desarrollado con agentes de IA. Yo decido, pruebo la app y fusiono. Las mismas comprobaciones automáticas se ejecutan en cada commit y en cada PR.
+**Method:** first the problem, then the specification and finally the code, developed with AI agents. I decide, try the app and merge. The same automatic checks run on every commit and every PR.
 
-## Arranque
+## Getting started
 
 ```bash
-npm run dev     # abre la app en http://127.0.0.1:5173
-npm run check   # comprueba el código
+npm run dev     # opens the app at http://127.0.0.1:5173
+npm run check   # checks the code
 ```
 
-La primera vez, sigue la [guía de instalación](docs/DESARROLLO.md).
+The first time, follow the [installation guide](docs/DESARROLLO.md) (in Spanish).
 
-## Licencia
+## Licence
 
-Código disponible para uso no comercial, con la licencia [PolyForm Noncommercial 1.0.0](LICENSE). Puedes usarlo, copiarlo y modificarlo para estudiar, para proyectos personales o en entidades sin ánimo de lucro, conservando la licencia y el aviso de autoría. No puedes venderlo ni darle un uso comercial.
+Source available for non-commercial use, under the [PolyForm Noncommercial 1.0.0](LICENSE) licence. You may use, copy and modify it for studying, for personal projects or in non-profit organisations, keeping the licence and the authorship notice. You may not sell it or put it to commercial use.
 
-La licencia no cubre las marcas de Star Trek, que son de sus propietarios, ni las tipografías Oswald, Inter y JetBrains Mono, que tienen [su propia licencia](web/public/fonts) (OFL).
+The licence does not cover the Star Trek trademarks, which belong to their owners, or the Oswald, Inter and JetBrains Mono typefaces, which have [their own licence](web/public/fonts) (OFL).
