@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" width="100%" alt="Asistente de entrevistas: estudia, toma apuntes y llega con la respuesta a mano. Hecho con Python 3.13, FastAPI, Vue 3, TipTap y TypeScript.">
+  <img src="docs/assets/banner.svg" width="100%" alt="Ready Room, con una ventana a un planeta con anillo: estudia, toma apuntes y llega con la respuesta a mano. Hecho con Python 3.13, FastAPI, Vue 3, TipTap y TypeScript.">
 </p>
 
 Una app personal para **estudiar** y para **preparar entrevistas**, a partes iguales. Tomo apuntes mientras aprendo y, con esa base, escribo, practico y consulto el guion de la entrevista. Corre entera en tu ordenador.
@@ -20,7 +20,7 @@ Van juntas porque para preparar una entrevista primero hay que estudiar.
 
 **Ahora:** estudio, escribo y consulto en el mismo sitio. Cada tema o respuesta es una pieza con su botón de color, y llego a ella con un clic, con el buscador o saltando desde otra pieza.
 
-<sub>Los 2-4 segundos son una estimación mía. El objetivo es bajar a 1 segundo, y se medirá en el piloto de enero de 2027.</sub>
+<sub>Los 2-4 segundos son una estimación mía. El objetivo es bajar a 1 segundo, y está por medir.</sub>
 
 <p align="center">
   <img src="docs/assets/demo.gif" width="720" alt="Demostración con datos inventados. Se escribe un apunte sobre índices en SQL y se enlaza la palabra caché con su explicación; al hacer clic en el enlace, la app salta a esa pieza. Después se arrastra la pieza Un reto técnico al principio del esquema y el texto cambia de orden. Un clic en otra pieza lleva a ella. Por último se despega al modo entrevista, se busca la palabra reto, la app llega a esa respuesta y un enlace lleva a la explicación de la caché.">
@@ -44,6 +44,8 @@ Van juntas porque para preparar una entrevista primero hay que estudiar.
 | **Despegar** | Modo entrevista: quita los botones de edición y deja solo lo que necesitas para leer. |
 
 ## Inspiración: el puente de una nave estelar
+
+**¿Por qué Ready Room?** Es el despacho del capitán Picard, junto al puente: donde lee, piensa y se prepara antes de salir a actuar. Esta app es el mío.
 
 Soy una trekkie, y estudiar motiva mucho más si parece que estás en el puente de la Enterprise.
 

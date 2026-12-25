@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo: Ready Room</title>
+<style>
+  @font-face { font-family:"Oswald"; src:url("fonts/Oswald.ttf") format("truetype"); font-weight:200 700; }
+  @font-face { font-family:"Inter"; src:url("fonts/Inter.ttf") format("truetype"); font-weight:100 900; }
+  @font-face { font-family:"JetBrains Mono"; src:url("fonts/JetBrainsMono.ttf") format("truetype"); font-weight:100 800; }
+  :root { color-scheme:dark; --bg:#0B0A0F; --surface:#17131D; --line:#34283D; --text:#F3EBF5; --muted:#C5B9CB;
+    --orange:#FFA252; --amber:#FFC04B; --lilac:#B9A2F1; --blue:#9CB8F3; --salmon:#F1A380; --pink:#DAA7D3;
+    --primary:#FFC04B; --on-primary:#0B0A0F; --soft:#26170F; --mark:#5C4A00; --ok:#6FCF74; --err:#F28B8B; --warn:#F0B050;
+    --pill-w:140px; --head:"Oswald","Arial Narrow",sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15.5px/1.6 "Inter", system-ui, sans-serif; color:var(--text); background:var(--bg); height:100vh; display:flex; flex-direction:column; }
+  /* Marco LCARS: medidas tomadas de la pantalla de Figma (480 px de ancho) */
+  .top { position:relative; height:62px; flex:none; display:flex; align-items:flex-start; padding:0 12px; }
+  .top .elbow { position:relative; flex:1; min-width:calc(var(--pill-w) + 12px); margin-top:14px; height:43px; background:var(--orange); border-top-left-radius:24px; }
+  .top .elbow::after { content:""; position:absolute; left:var(--pill-w); top:22px; right:0; height:24px; background:var(--bg); border-top-left-radius:12px; }
+  .top h1 { flex:none; margin:5px 5px 0 10px; height:37px; font:500 25px/37px var(--head); letter-spacing:.01em; color:var(--amber); text-transform:uppercase; white-space:nowrap; }
+  .top .cap { flex:none; margin-top:14px; width:31px; height:22px; background:var(--orange); border-radius:0 8.5px 8.5px 0; }
+  .top .bars { position:absolute; left:calc(12px + var(--pill-w) + 8px); right:12px; top:44px; height:9px; display:flex; gap:5px; }
+  .bars i { display:block; height:9px; }
+  .bars i:nth-child(1) { flex:1; background:var(--amber); border-radius:4.5px 0 0 4.5px; } .bars i:nth-child(2) { width:70px; background:var(--lilac); } .bars i:nth-child(3) { width:58px; background:var(--orange); border-radius:0 5px 5px 0; }
+  footer { height:32px; flex:none; display:flex; align-items:flex-start; padding:0 12px; }
+  footer .elbow-b { position:relative; flex:1; min-width:calc(var(--pill-w) + 12px); height:22px; background:var(--orange); border-bottom-left-radius:16px; }
+  footer .elbow-b::after { content:""; position:absolute; left:var(--pill-w); top:-3px; right:0; height:12px; background:var(--bg); border-bottom-left-radius:8px; }
+  footer .row { flex:none; display:flex; align-items:stretch; height:13px; margin:9px 0 0 5px; }
+  footer .b1 { width:87px; margin-right:5px; background:var(--amber); } footer .b2 { width:30px; margin-right:9px; background:var(--lilac); }
+  footer .txt { flex:none; margin-right:9px; font:500 10px/13px var(--mono); color:var(--orange); white-space:pre; }
+  footer .end { width:24px; background:var(--orange); border-radius:0 6.5px 6.5px 0; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px 8px; flex:none; }
+  header input[type=search] { flex:1; min-width:120px; padding:7px 12px; border:1px solid var(--line); border-radius:17px; font:inherit; font-size:14px; background:var(--surface); color:var(--text); }
+  header input::placeholder { color:var(--muted); }
+  button { font:500 15px/1 var(--head); text-transform:uppercase; letter-spacing:.04em; padding:8px 14px; border:0; background:var(--blue); color:var(--on-primary); border-radius:17px; cursor:pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  #mode, #found { background:var(--orange); }
+  #saved { font-size:13px; color:var(--blue); font-weight:500; display:inline-flex; align-items:center; gap:6px; }
+  #saved.err { color:var(--err); }
+  #saved::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .acts { display:flex; align-items:center; gap:8px; flex:none; }
+  /* Ventana estrecha: el grupo de botones baja a su propia fila y "apagar ia" se va a la derecha */
+  @media (max-width: 700px) { .acts { flex:1 1 100%; } .kill { margin-left:auto; } }
+  #ai { background:var(--lilac); } #sim { background:var(--salmon); }
+  .kill { font:500 12px/1 var(--mono); color:var(--muted); display:inline-flex; align-items:center; gap:6px; text-transform:lowercase; }
+  .kill input { accent-color:var(--orange); }
+  #question { display:none; padding:8px 12px; margin:0 12px 8px; background:var(--surface); border-left:6px solid var(--orange); border-radius:12px 4px 4px 12px; flex:none; }
+  #question.on { display:flex; gap:12px; align-items:center; }
+  #question .q { flex:1; }
+  #timer { font:500 22px var(--head); color:var(--amber); font-variant-numeric: tabular-nums; }
+  main { flex:1; display:flex; min-height:0; }
+  #side { width:calc(var(--pill-w) + 24px); display:flex; flex-direction:column; padding:0 8px 0 12px; }
+  .label { font:12px var(--mono); color:var(--orange); padding:6px 0; }
+  nav { flex:1; overflow:auto; scrollbar-gutter:stable; display:flex; flex-direction:column; gap:6px; min-height:0; }
+  nav a { position:relative; display:block; padding:5px 22px 6px 12px; background:var(--c, var(--salmon)); color:var(--on-primary); text-decoration:none; border-radius:14px 4px 4px 14px; font:500 15px/1.15 var(--head); text-transform:uppercase; }
+  nav a small { display:block; font:500 10px/1.4 var(--mono); }
+  nav a.active::after { content:""; position:absolute; right:7px; top:50%; width:4px; height:18px; margin-top:-9px; border-radius:2px; background:var(--bg); }
+  .ship { padding:8px 0 10px; }
+  .ship .rail { display:flex; gap:6px; margin-bottom:10px; } .ship .rail i { height:6px; border-radius:3px; flex:1; background:var(--orange); } .ship .rail i:nth-child(2) { flex:.3; background:var(--amber); }
+  .ship b { display:block; font:500 17px var(--head); color:var(--orange); letter-spacing:.02em; }
+  .ship span { font:11px var(--mono); color:var(--lilac); }
+  article { flex:1; padding:4px 16px 12px; overflow:auto; position:relative; }
+  section.piece { min-height:70vh; padding-bottom:16px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  .tag { display:inline-block; font:500 12px/1 var(--mono); color:var(--on-primary); background:var(--c, var(--amber)); padding:4px 10px; border-radius:10px; }
+  article h2 { font:500 28px/1.1 var(--head); text-transform:uppercase; color:var(--c, var(--amber)); margin:10px 0 8px; letter-spacing:.01em; }
+  article a.concept { color:var(--lilac); text-decoration:underline; }
+  article a.concept.broken { color:var(--err); text-decoration:line-through dashed; }
+  mark { background:var(--mark); color:var(--text); }
+  article .body mark { background:var(--pink); color:var(--on-primary); border-radius:3px; padding:0 2px; }
+  #panel { display:none; border:1px solid var(--orange); border-radius:12px; padding:8px 12px; margin:8px 0 16px; background:var(--surface); }
+  #panel.on { display:block; }
+  #panel button { margin:8px 10px 0 0; }
+  #panel h2 { font-size:22px; margin-top:0; color:var(--orange); }
+  #empty { color:var(--muted); }
+  .finding { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin:0 0 8px; }
+  .finding .type { font:500 12px var(--mono); color:var(--orange); text-transform:lowercase; }
+  .finding .type::before { content:"// "; }
+  .finding .src { font-size:14px; }
+  .finding .src a { color:var(--lilac); }
+  .finding.useful { border-left:6px solid var(--ok); }
+  .finding.useless { opacity:.6; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  #aiNote { font-size:14px; color:var(--muted); margin:0 0 8px; }
+  #banner { display:none; padding:6px 12px; background:var(--err); color:var(--on-primary); font-size:14px; font-weight:500; }
+  #banner.on { display:block; }
+  #aiWhy { display:none; padding:0 12px 8px; font:12px var(--mono); color:var(--warn); flex:none; }
+  #aiWhy.on { display:block; }
+  #tools { display:none; flex-wrap:wrap; gap:8px; align-items:center; padding:0 12px 8px; font-size:14px; flex:none; }
+  #tools.on { display:flex; }
+  #tools .hint { color:var(--muted); font:12px var(--mono); }
+  #tools .grp { display:flex; gap:6px; align-items:center; }
+  button.fmt { padding:6px 11px; background:var(--lilac); font-size:14px; }
+  button.fmt.mk { background:var(--pink); }
+  #delPiece { background:transparent; color:var(--err); border:1px solid var(--err); }
+  #addPiece { margin:6px 0 4px; background:var(--amber); font-size:14px; padding:6px 10px; display:none; }
+  #addPiece.on { display:block; }
+  article h2[contenteditable] { outline:1px dashed var(--line); outline-offset:3px; cursor:text; }
+  article .body blockquote { margin:8px 0; padding:2px 12px; border-left:4px solid var(--lilac); color:var(--muted); }
+  article .body ul { margin:6px 0; padding-left:22px; }
+  #picker { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); align-items:flex-start; justify-content:center; padding-top:60px; z-index:5; }
+  #picker.on { display:flex; }
+  #picker .box { background:var(--surface); border:1px solid var(--orange); border-radius:14px; padding:12px; width:min(420px, 92vw); max-height:70vh; overflow:auto; }
+  #picker input { width:100%; padding:7px 12px; border:1px solid var(--line); border-radius:17px; font:inherit; background:var(--bg); color:var(--text); }
+  #picker ul { list-style:none; margin:8px 0 0; padding:0; }
+  #picker li button { width:100%; text-align:left; background:transparent; color:var(--text); border-radius:8px; margin-bottom:2px; }
+  #picker li button.sel { background:var(--soft); color:var(--amber); }
+  #picker .none { color:var(--muted); padding:6px 4px; }
+  #picker .sel-text { font:12px var(--mono); color:var(--muted); margin:0 0 6px; }
+  /* Barras de desplazamiento extra finas (BRAND.md sección 5). Chrome ignora ::-webkit-scrollbar si hay scrollbar-width, por eso van separadas */
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar { width:4px; height:4px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--orange); border-radius:2px; }
+    ::-webkit-scrollbar-corner { background:transparent; }
+  }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width:thin; scrollbar-color:var(--orange) transparent; } }
+</style>
+</head>
+<body>
+<div id="banner" role="alert">No se pudo guardar. Tu texto sigue aquí; reintentando en 4 s.</div>
+<div class="top"><div class="elbow"></div><h1>Bitácora de la capitana</h1><div class="cap"></div><div class="bars"><i></i><i></i><i></i></div></div>
+<header>
+  <input id="search" type="search" placeholder="Buscar en el guion…" aria-label="Buscar">
+  <span id="saved">Guardado</span>
+  <div class="acts">
+    <button id="mode" aria-pressed="false">Editar</button>
+    <button id="ai">Analizar</button>
+    <button id="sim">Simulacro</button>
+    <label class="kill"><input type="checkbox" id="kill"> apagar ia</label>
+  </div>
+</header>
+<div id="aiWhy" role="status">IA apagada: Analizar no está disponible. Desmarca «apagar ia» para usarlo.</div>
+<div id="tools">
+  <span class="grp" role="group" aria-label="Formato">
+    <button class="fmt" data-cmd="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"><b>B</b></button>
+    <button class="fmt" data-cmd="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"><i>I</i></button>
+    <button class="fmt" data-cmd="insertUnorderedList" title="Lista">Lista</button>
+    <button class="fmt" data-cmd="quote" title="Cita">Cita</button>
+    <button class="fmt mk" data-cmd="mark" title="Resaltar (Ctrl+Shift+H)">Resaltar</button>
+  </span>
+  <button id="linkBtn" disabled title="Selecciona una palabra o frase del texto">Enlazar a pieza (Ctrl+K)</button>
+  <button id="delPiece" title="Borrar la pieza abierta">Borrar pieza</button>
+  <span class="hint" id="linkHint">Selecciona una palabra para enlazarla.</span>
+</div>
+<div id="picker" role="dialog" aria-modal="true" aria-label="Elegir pieza de destino"><div class="box">
+  <p class="sel-text" id="pickText"></p>
+  <input id="pickSearch" type="search" placeholder="Buscar pieza..." aria-label="Buscar pieza">
+  <ul id="pickList"></ul>
+</div></div>
+<div id="question">
+  <span class="q" id="qtext"></span>
+  <span id="timer">0,0 s</span>
+  <button id="found">Aquí está (Espacio)</button>
+</div>
+<main>
+  <aside id="side">
+    <div class="label">// esquema</div>
+    <nav id="outline" aria-label="Esquema"></nav>
+    <button id="addPiece" title="Añade una pieza debajo de la abierta">+ Pieza</button>
+    <div class="ship"><div class="rail"><i></i><i></i></div><b>USS ENTERPRISE</b><span>NCC-1701-D</span></div>
+  </aside>
+  <article id="text"><div id="panel" aria-live="polite"></div><div id="doc"></div></article>
+</main>
+<footer><div class="elbow-b"></div><div class="row"><div class="b1"></div><div class="b2"></div><span class="txt">FLOTA ESTELAR  /  LCARS</span><div class="end"></div></div></footer>
+<script>
+const pieces = [
+  { id:"A1", title:"Presentación", body:"Soy ingeniera de software con experiencia en sistemas de gestión. Mi foco ahora es producto de IA fiable." },
+  { id:"B4", title:"Decisión de la caché", body:"Elegí una <a class='concept' href='#B7'>caché</a> para bajar la latencia de las consultas más repetidas." },
+  { id:"B7", title:"Métricas y latencia", body:"Medí la latencia antes y después. La caché redujo el tiempo medio de respuesta." },
+  { id:"C2", title:"Seguridad", body:"Los secretos viven en variables de entorno y los permisos se comprueban en el servidor." },
+  { id:"D1", title:"Mantenibilidad", body:"Seguí el patrón existente del repositorio y añadí pruebas a cada criterio de aceptación." }
+];
+// Persistencia del prototipo: localStorage hace el papel de guion.md (en la app real se guarda en el fichero).
+const KEY = "ia-proto-pieces";
+const PAL = ["var(--salmon)", "var(--amber)", "var(--lilac)", "var(--blue)", "var(--pink)"]; // los colores solo rotan por posición (BRAND B3)
+try { const s = localStorage.getItem(KEY); if (s) pieces.splice(0, pieces.length, ...JSON.parse(s)); } catch (e) {}
+const questions = [
+  "¿Cómo reduciste la latencia?", "¿Cómo garantizas que sea seguro?", "¿Cómo haces que el código sea mantenible?",
+  "¿Qué decisión técnica defenderías más?", "¿Cómo mides el éxito de lo que construyes?"
+];
+const findings = [
+  { id:"f1", type:"Hueco", text:"«Métricas y latencia» dice que la caché redujo el tiempo de respuesta, pero no da cifras. La oferta pide \"resultados medibles\".", src:[["B7","B7"],["Oferta","oferta"]] },
+  { id:"f2", type:"Posible incoherencia", text:"En «Decisión de la caché» dices \"Elegí una caché\" (decisión propia). En «Mantenibilidad» dices \"Seguí el patrón existente\" (decisión heredada). Aclara cuándo decides tú y cuándo sigues el patrón.", src:[["B4","B4"],["D1","D1"]] },
+  { id:"f3", type:"Qué enfatizar", text:"La oferta menciona \"seguridad por diseño\". «Seguridad» ya lo cubre: pon su ejemplo antes en la presentación.", src:[["C2","C2"],["Oferta","oferta"]] }
+];
+const verdicts = {};
+function renderReport() {
+  event("analysis_shown");
+  showPanel("<h2>Revisión con IA</h2><p id='aiNote'>Datos de ejemplo del prototipo. Coste de este análisis: 0,13 € (este mes: 0,13 € de 10 €). El guion no se ha modificado.</p>" +
+    findings.map(f => "<div class='finding " + (verdicts[f.id] || "") + "' data-f='" + f.id + "'><div class='type'>" + f.type + "</div><p>" + f.text + "</p><div class='src'>Fuente: " +
+      f.src.map(x => x[1] === "oferta" ? "Oferta" : "<a href='#" + x[1] + "' data-open='" + x[1] + "'>" + ((pieces.find(q => q.id === x[1]) || {}).title || x[0]) + "</a>").join(" · ") +
+      "</div><div><button data-v='useful'>Útil</button> <button data-v='useless'>Inútil</button></div></div>").join(""));
+  panel.querySelectorAll("a[data-open]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); open(a.dataset.open); }));
+  panel.querySelectorAll(".finding button").forEach(b => b.addEventListener("click", () => {
+    const f = b.closest(".finding").dataset.f; verdicts[f] = b.dataset.v; event("finding_verdict", { id:f, verdict:b.dataset.v }); renderReport();
+  }));
+}
+const aiBtn = document.getElementById("ai"), kill = document.getElementById("kill");
+function aiState() {
+  aiBtn.disabled = kill.checked;
+  document.getElementById("aiWhy").classList.toggle("on", kill.checked);
+  aiBtn.title = kill.checked ? "La IA está apagada. Desmarca Apagar IA para analizar." : "";
+  if (kill.checked) event("kill_switch_on");
+}
+kill.addEventListener("change", aiState);
+aiBtn.addEventListener("click", () => {
+  if (aiBtn.disabled) return;
+  aiBtn.textContent = "Analizando..."; aiBtn.disabled = true; event("analysis_started");
+  setTimeout(() => { aiBtn.textContent = "Analizar"; aiState(); renderReport(); }, 800);
+});
+const outline = document.getElementById("outline");
+const text = document.getElementById("text");
+const search = document.getElementById("search");
+let current = null, editing = false, simIndex = -1, t0 = 0, timerId = null, times = [];
+const log = [];
+
+function event(type, extra) { log.push(Object.assign({ type, at: performance.now() }, extra)); }
+
+const doc = document.getElementById("doc"), panel = document.getElementById("panel");
+function showPanel(html) {
+  panel.innerHTML = html + "<button id='closePanel'>Cerrar</button>"; panel.classList.add("on");
+  document.getElementById("closePanel").addEventListener("click", () => panel.classList.remove("on"));
+  text.scrollTop = 0;
+}
+function renderOutline(filter) {
+  outline.innerHTML = "";
+  const list = pieces.filter(p => !filter || (p.title + " " + p.body).toLowerCase().includes(filter.toLowerCase()));
+  if (!list.length) { outline.innerHTML = "<div style='padding:8px 10px;color:var(--muted)'>No hay piezas con «" + filter + "».</div>"; return; }
+  list.forEach(p => {
+    const a = document.createElement("a");
+    a.href = "#" + p.id; a.dataset.id = p.id; a.textContent = p.title; a.style.setProperty("--c", PAL[pieces.indexOf(p) % PAL.length]);
+    if (p.id === current) a.className = "active";
+    a.addEventListener("click", e => { e.preventDefault(); open(p.id); });
+    outline.appendChild(a);
+  });
+}
+function renderDoc() {
+  doc.innerHTML = pieces.map((p, i) => "<section class='piece' id='p-" + p.id + "' data-id='" + p.id + "' style='--c:" + PAL[i % PAL.length] + "'><h2" + (editing ? " contenteditable='plaintext-only' aria-label='Título de la pieza'" : "") + ">" + p.title + "</h2><div class='body'" + (editing ? " contenteditable='true'" : "") + ">" + p.body + "</div></section>").join("");
+  doc.querySelectorAll("a.concept").forEach(a => {
+    const target = a.getAttribute("href").slice(1);
+    if (!pieces.some(p => p.id === target)) a.classList.add("broken");
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      if (a.classList.contains("broken")) { showPanel("<p>El enlace «" + a.textContent + "» apunta a una pieza que ya no existe." + (editing ? "</p><button id='unlink'>Quitar enlace</button>" : "</p>")); wireUnlink(a); return; }
+      if (editing) linkMenu(a, target); else open(target);
+    });
+  });
+  doc.querySelectorAll("h2[contenteditable]").forEach(h => {
+    h.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); h.blur(); } });
+    h.addEventListener("input", () => {
+      const p = pieces.find(x => x.id === h.parentElement.dataset.id); p.title = h.textContent.trim() || "Sin título"; save(); renderOutline(search.value);
+    });
+    h.addEventListener("blur", () => { if (!h.textContent.trim()) h.textContent = "Sin título"; event("piece_renamed", { id: h.parentElement.dataset.id }); });
+  });
+  doc.querySelectorAll(".body[contenteditable]").forEach(b => b.addEventListener("input", () => {
+    const p = pieces.find(x => x.id === b.parentElement.dataset.id); p.body = b.innerHTML; save();
+  }));
+}
+function save() {
+  const s = document.getElementById("saved"), bn = document.getElementById("banner"); s.textContent = "Guardando..."; s.classList.remove("err");
+  clearTimeout(save.t);
+  save.t = setTimeout(function attempt() {
+    try { localStorage.setItem(KEY, JSON.stringify(pieces)); s.textContent = "Guardado"; s.classList.remove("err"); bn.classList.remove("on"); }
+    catch (e) { s.textContent = "No se pudo guardar"; s.classList.add("err"); bn.classList.add("on"); event("save_failed"); save.t = setTimeout(attempt, 4000); }
+  }, 1000);
+}
+// --- Enlazar a pieza (Flujo 5) ---
+const tools = document.getElementById("tools"), linkBtn = document.getElementById("linkBtn"), linkHint = document.getElementById("linkHint");
+const picker = document.getElementById("picker"), pickSearch = document.getElementById("pickSearch"), pickList = document.getElementById("pickList");
+let savedRange = null, pickAction = null, pickSel = 0;
+function selectionInBody() {
+  const s = window.getSelection(); if (!s.rangeCount || s.isCollapsed) return null;
+  const r = s.getRangeAt(0);
+  const a = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest(".body");
+  const b = (r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentElement).closest(".body");
+  return { r, a, b };
+}
+document.addEventListener("selectionchange", () => {
+  if (!editing) return;
+  const s = selectionInBody();
+  if (!s || !s.a) { if (!picker.classList.contains("on")) { linkBtn.disabled = true; linkHint.textContent = "Selecciona una palabra para enlazarla."; } return; }
+  if (s.a !== s.b) { linkBtn.disabled = true; linkHint.textContent = "La selección cruza dos piezas: elige texto de una sola."; return; }
+  savedRange = s.r.cloneRange(); linkBtn.disabled = false; linkHint.textContent = "«" + s.r.toString().slice(0, 40) + "»";
+});
+function openPicker(text, onPick) {
+  pickAction = onPick; pickSel = 0; pickSearch.value = "";
+  document.getElementById("pickText").textContent = text; picker.classList.add("on"); drawPicker(); pickSearch.focus();
+}
+function closePicker() { picker.classList.remove("on"); pickAction = null; }
+function pickable() { const q = pickSearch.value.toLowerCase(); return pieces.filter(p => p.title.toLowerCase().includes(q)); }
+function drawPicker() {
+  const list = pickable(); pickSel = Math.min(pickSel, Math.max(0, list.length - 1));
+  pickList.innerHTML = list.length ? list.map((p, i) => "<li><button data-id='" + p.id + "' class='" + (i === pickSel ? "sel" : "") + "'>" + p.title + "</button></li>").join("") : "<li class='none'>No hay piezas con «" + pickSearch.value + "».</li>";
+  pickList.querySelectorAll("button").forEach(b => b.addEventListener("click", () => choose(b.dataset.id)));
+}
+function choose(id) { const f = pickAction; closePicker(); if (f) f(id); }
+pickSearch.addEventListener("input", () => { pickSel = 0; drawPicker(); });
+picker.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closePicker(); return; }
+  const list = pickable();
+  if (e.key === "ArrowDown") { pickSel = Math.min(pickSel + 1, list.length - 1); drawPicker(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { pickSel = Math.max(pickSel - 1, 0); drawPicker(); e.preventDefault(); }
+  if (e.key === "Enter" && list[pickSel]) { choose(list[pickSel].id); e.preventDefault(); }
+});
+function startLink() {
+  if (!editing || !savedRange || linkBtn.disabled) return;
+  const range = savedRange, text = range.toString();
+  const body = (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement).closest(".body");
+  const frag = range.cloneContents();
+  if (frag.querySelector("a.concept") && !confirm("La selección ya contiene un enlace. ¿Reemplazarlo?")) return;
+  openPicker("Enlazar «" + text + "» a:", id => {
+    const frag2 = range.extractContents();
+    const a = document.createElement("a"); a.className = "concept"; a.href = "#" + id; a.textContent = frag2.textContent;
+    range.insertNode(a);
+    body.dispatchEvent(new Event("input", { bubbles: true }));
+    event("link_created", { text, id }); renderDoc(); const keep = current; current = null; open(keep || pieces[0].id);
+  });
+}
+linkBtn.addEventListener("click", startLink);
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && editing) { e.preventDefault(); startLink(); } });
+function pieceOfAnchor(a) { return pieces.find(p => p.id === a.closest("section").dataset.id); }
+function commitAnchorChange(a) { const b = a.closest(".body"); pieceOfAnchor(a).body = b.innerHTML; save(); renderDoc(); const k = current; current = null; open(k || pieces[0].id); }
+function unlinkAnchor(a) {
+  const sec = a.closest("section"), p = pieceOfAnchor(a);
+  a.replaceWith(document.createTextNode(a.textContent));
+  p.body = sec.querySelector(".body").innerHTML; save(); panel.classList.remove("on");
+  renderDoc(); const k = current; current = null; open(k || pieces[0].id); event("link_removed");
+}
+function wireUnlink(a) { const u = document.getElementById("unlink"); if (u) u.addEventListener("click", () => unlinkAnchor(a)); }
+function titleOf(id) { const p = pieces.find(x => x.id === id); return p ? p.title : id; }
+function linkMenu(a, target) {
+  showPanel("<p>Enlace «" + a.textContent + "» → «" + titleOf(target) + "»</p><button id='go'>Ir a la pieza</button> <button id='change'>Cambiar destino</button> <button id='unlink'>Quitar enlace</button>");
+  document.getElementById("go").addEventListener("click", () => open(target));
+  document.getElementById("change").addEventListener("click", () => openPicker("Nuevo destino para «" + a.textContent + "»:", id => { a.setAttribute("href", "#" + id); a.classList.remove("broken"); commitAnchorChange(a); event("link_changed", { id }); }));
+  wireUnlink(a);
+}
+// --- Formato (Flujo 6) y piezas ---
+const addBtn = document.getElementById("addPiece"), delBtn = document.getElementById("delPiece");
+function formatSel(cmd) {
+  const s = selectionInBody(); if (!editing || !s || !s.a || s.a !== s.b) return;
+  if (cmd === "mark") {
+    const m = (s.r.commonAncestorContainer.nodeType === 1 ? s.r.commonAncestorContainer : s.r.commonAncestorContainer.parentElement).closest("mark");
+    if (m) m.replaceWith(document.createTextNode(m.textContent));
+    else { const w = document.createElement("mark"); w.appendChild(s.r.extractContents()); s.r.insertNode(w); }
+  } else if (cmd === "quote") {
+    const n = s.r.startContainer.nodeType === 1 ? s.r.startContainer : s.r.startContainer.parentElement, q = n.closest("blockquote");
+    if (q) { const f = document.createDocumentFragment(); while (q.firstChild) f.appendChild(q.firstChild); const d = document.createElement("div"); d.appendChild(f); q.replaceWith(d); }
+    else document.execCommand("formatBlock", false, "blockquote");
+  } else document.execCommand(cmd);
+  s.a.dispatchEvent(new Event("input", { bubbles: true })); event("format_applied", { cmd });
+}
+document.querySelectorAll("button.fmt").forEach(b => {
+  b.addEventListener("mousedown", e => e.preventDefault());
+  b.addEventListener("click", () => formatSel(b.dataset.cmd));
+});
+document.addEventListener("keydown", e => { if (editing && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "h") { e.preventDefault(); formatSel("mark"); } });
+function nextId(after) {
+  const letter = (after && after.id[0]) || "A";
+  const used = pieces.filter(p => p.id[0] === letter).map(p => parseInt(p.id.slice(1), 10) || 0);
+  return letter + (Math.max(0, ...used) + 1);
+}
+function addPiece() {
+  if (!editing) return;
+  const after = pieces.find(p => p.id === current) || pieces[pieces.length - 1];
+  const np = { id: nextId(after), title: "Nueva pieza", body: "" };
+  pieces.splice(pieces.indexOf(after) + 1, 0, np); save(); event("piece_added", { id: np.id });
+  renderDoc(); current = null; open(np.id);
+  const h = document.querySelector("#p-" + np.id + " h2"); h.focus(); document.getSelection().selectAllChildren(h);
+}
+function deletePiece() {
+  if (!editing) return;
+  if (pieces.length < 2) { showPanel("<p>No se puede borrar la única pieza.</p>"); return; }
+  const p = pieces.find(x => x.id === current); if (!p) return;
+  const refs = pieces.filter(x => x !== p && x.body.includes("href='#" + p.id + "'") || x !== p && x.body.includes('href="#' + p.id + '"')).length;
+  if (!confirm("¿Borrar la pieza «" + p.title + "»?" + (refs ? " Los enlaces que apuntan a ella (" + refs + " pieza/s) quedarán marcados como rotos." : "") + " No se puede deshacer.")) return;
+  const i = pieces.indexOf(p); pieces.splice(i, 1); save(); event("piece_deleted", { id: p.id });
+  renderDoc(); current = null; open(pieces[Math.min(i, pieces.length - 1)].id);
+}
+addBtn.addEventListener("click", addPiece); delBtn.addEventListener("click", deletePiece);
+function setCurrent(id) { if (id === current) return; current = id; renderOutline(search.value); }
+function open(id) {
+  const el = document.getElementById("p-" + id);
+  if (!el) { showPanel("<p id='empty'>No encuentro esa pieza.</p>"); return; }
+  panel.classList.remove("on");
+  text.scrollTop = el.offsetTop - 8;
+  current = null; setCurrent(id);
+  event("section_opened", { id });
+}
+text.addEventListener("scroll", () => {
+  const top = text.scrollTop + 16;
+  let id = pieces[0].id;
+  for (const p of pieces) { const el = document.getElementById("p-" + p.id); if (el.offsetTop <= top) id = p.id; }
+  setCurrent(id);
+});
+search.addEventListener("input", () => {
+  renderOutline(search.value);
+  const first = outline.querySelector("a[data-id]"); if (search.value && first) open(first.dataset.id);
+});
+document.getElementById("mode").addEventListener("click", e => {
+  editing = !editing; tools.classList.toggle("on", editing); addBtn.classList.toggle("on", editing); e.target.textContent = editing ? "Leer" : "Editar"; e.target.setAttribute("aria-pressed", editing);
+  const keep = current; renderDoc(); if (keep) { current = null; open(keep); }
+});
+function showQuestion() {
+  const q = document.getElementById("question");
+  if (simIndex >= questions.length) {
+    q.classList.remove("on");
+    const avg = times.reduce((a, b) => a + b, 0) / times.length;
+    showPanel("<h2>Simulacro terminado</h2><p>Media: " + avg.toFixed(2) + " s · Máximo: " + Math.max(...times).toFixed(2) + " s · Preguntas > 2 s: " + times.filter(x => x > 2).length + "</p>");
+    clearInterval(timerId); return;
+  }
+  q.classList.add("on");
+  document.getElementById("qtext").textContent = "Pregunta " + (simIndex + 1) + "/" + questions.length + ": " + questions[simIndex];
+  t0 = performance.now(); event("question_shown", { n: simIndex });
+  clearInterval(timerId);
+  timerId = setInterval(() => { document.getElementById("timer").textContent = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",") + " s"; }, 100);
+}
+document.getElementById("sim").addEventListener("click", () => { times = []; simIndex = 0; showQuestion(); });
+function found() {
+  if (simIndex < 0 || simIndex >= questions.length) return;
+  const dt = (performance.now() - t0) / 1000; times.push(dt); event("found_marked", { n: simIndex, seconds: dt });
+  simIndex++; showQuestion();
+}
+document.getElementById("found").addEventListener("click", found);
+document.addEventListener("keydown", e => { if (e.code === "Space" && simIndex >= 0 && !editing && document.activeElement.tagName !== "INPUT") { e.preventDefault(); found(); } });
+window.__log = log;
+renderDoc(); current = null; setCurrent(pieces[0].id);
+</script>
+</body>
+</html>

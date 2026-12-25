@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de estilo: Ready Room (LCARS)</title>
+<style>
+  /* Guía de estilo visual. Los valores son los de BRAND.md sección 5; el archivo de Figma manda si difieren. */
+  @font-face { font-family:"Oswald"; src:url("fonts/Oswald.ttf") format("truetype"); font-weight:200 700; }
+  @font-face { font-family:"Inter"; src:url("fonts/Inter.ttf") format("truetype"); font-weight:100 900; }
+  @font-face { font-family:"JetBrains Mono"; src:url("fonts/JetBrainsMono.ttf") format("truetype"); font-weight:100 800; }
+  :root { color-scheme:dark; --bg:#0B0A0F; --surface:#17131D; --line:#34283D; --text:#F3EBF5; --muted:#C5B9CB;
+    --orange:#FFA252; --amber:#FFC04B; --lilac:#B9A2F1; --blue:#9CB8F3; --salmon:#F1A380; --pink:#DAA7D3;
+    --soft:#26170F; --mark:#5C4A00; --ok:#6FCF74; --err:#F28B8B; --warn:#F0B050; --pill-w:140px;
+    --head:"Oswald","Arial Narrow",sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace; }
+  * { box-sizing:border-box; }
+  @supports selector(::-webkit-scrollbar) { ::-webkit-scrollbar { width:4px; height:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--orange); border-radius:2px; } }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width:thin; scrollbar-color:var(--orange) transparent; } }
+  body { margin:0; padding:0 12px 32px; font:15.5px/1.6 "Inter", system-ui, sans-serif; color:var(--text); background:var(--bg); }
+  main { max-width:980px; margin:0 auto; }
+  h1 { font:500 32px/1.1 var(--head); text-transform:uppercase; color:var(--amber); margin:24px 0 4px; }
+  h2 { font:500 22px/1.2 var(--head); text-transform:uppercase; color:var(--orange); margin:32px 0 12px; }
+  .lead { color:var(--muted); margin:0 0 8px; }
+  .label { font:12px var(--mono); color:var(--orange); }
+  code { font:12px var(--mono); color:var(--lilac); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; }
+  .sw { display:flex; gap:10px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .chip { width:44px; height:44px; border-radius:10px; flex:none; border:1px solid #fff2; }
+  .sw b { font-weight:600; display:block; line-height:1.2; } .sw small { color:var(--muted); display:block; font-size:12px; line-height:1.3; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .box { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  /* componentes */
+  button { font:500 15px/1 var(--head); text-transform:uppercase; letter-spacing:.04em; padding:8px 14px; border:0; background:var(--blue); color:var(--bg); border-radius:17px; cursor:pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  .b-main { background:var(--orange); } .b-ai { background:var(--lilac); } .b-sim { background:var(--salmon); } button:disabled { opacity:.45; cursor:not-allowed; }
+  .search { padding:7px 12px; border:1px solid var(--line); border-radius:17px; background:var(--surface); color:var(--text); font:14px "Inter"; min-width:200px; }
+  .saved { font-size:13px; color:var(--blue); font-weight:500; display:inline-flex; align-items:center; gap:6px; } .saved::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .pills { display:flex; flex-direction:column; gap:6px; width:var(--pill-w); }
+  .pill { position:relative; padding:5px 22px 6px 12px; background:var(--c); color:var(--bg); border-radius:14px 4px 4px 14px; font:500 15px/1.15 var(--head); text-transform:uppercase; }
+  .pill small { display:block; font:500 10px/1.4 var(--mono); }
+  .pill.active::after { content:""; position:absolute; right:7px; top:50%; width:4px; height:18px; margin-top:-9px; border-radius:2px; background:var(--bg); }
+  .tag { display:inline-block; font:500 12px/1 var(--mono); color:var(--bg); background:var(--c, var(--amber)); padding:4px 10px; border-radius:10px; }
+  .title { font:500 28px/1.1 var(--head); text-transform:uppercase; color:var(--c, var(--amber)); }
+  a.concept { color:var(--lilac); text-decoration:underline; }
+  mark { background:var(--mark); color:var(--text); }
+  .hl { background:var(--pink); color:var(--bg); border-radius:3px; padding:0 2px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .card .h { background:var(--orange); color:var(--bg); font:500 12px var(--mono); padding:6px 12px; text-transform:uppercase; }
+  .card .b { display:flex; gap:24px; padding:12px; } .card .n { font:500 26px/1 var(--head); } .card .bar { height:4px; border-radius:2px; margin-top:4px; background:var(--line); } .card .bar i { display:block; height:4px; border-radius:2px; }
+  .finding { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px 12px; } .finding .type { font:500 12px var(--mono); color:var(--orange); } .finding .type::before { content:"// "; } .finding.useful { border-left:6px solid var(--ok); }
+  .state { font-weight:500; } .ok { color:var(--ok); } .err { color:var(--err); } .warn { color:var(--warn); }
+  .kill { font:500 12px/1 var(--mono); color:var(--muted); display:inline-flex; align-items:center; gap:6px; } .kill input { accent-color:var(--orange); }
+  .scroll { height:96px; overflow:auto; padding-right:8px; }
+  /* marco LCARS: la pieza naranja se estira; lo demás tiene tamaño fijo */
+  .frame { background:var(--bg); border:1px dashed var(--line); border-radius:12px; padding:0 12px; }
+  .frame .top, .frame .foot { display:flex; align-items:flex-start; }
+  .frame .top { height:62px; position:relative; }
+  .elbow { position:relative; flex:1; min-width:calc(var(--pill-w) + 12px); margin-top:14px; height:43px; background:var(--orange); border-top-left-radius:24px; }
+  .elbow::after { content:""; position:absolute; left:var(--pill-w); top:22px; right:0; height:24px; background:var(--bg); border-top-left-radius:12px; }
+  .frame h3 { flex:none; margin:5px 5px 0 10px; height:37px; font:500 25px/37px var(--head); color:var(--amber); text-transform:uppercase; white-space:nowrap; }
+  .cap { flex:none; margin-top:14px; width:31px; height:22px; background:var(--orange); border-radius:0 8.5px 8.5px 0; }
+  .bars { position:absolute; left:calc(var(--pill-w) + 8px); right:0; top:44px; height:9px; display:flex; gap:5px; } .bars i { height:9px; display:block; }
+  .bars i:nth-child(1) { flex:1; background:var(--amber); border-radius:4.5px 0 0 4.5px; } .bars i:nth-child(2) { width:70px; background:var(--lilac); } .bars i:nth-child(3) { width:58px; background:var(--orange); border-radius:0 5px 5px 0; }
+  .frame .foot { height:32px; margin-top:12px; }
+  .elbow-b { position:relative; flex:1; min-width:calc(var(--pill-w) + 12px); height:22px; background:var(--orange); border-bottom-left-radius:16px; }
+  .elbow-b::after { content:""; position:absolute; left:var(--pill-w); top:-3px; right:0; height:12px; background:var(--bg); border-bottom-left-radius:8px; }
+  .frow { flex:none; display:flex; height:13px; margin:9px 0 0 5px; } .frow .b1 { width:87px; margin-right:5px; background:var(--amber); } .frow .b2 { width:30px; margin-right:9px; background:var(--lilac); }
+  .frow .t { font:500 10px/13px var(--mono); color:var(--orange); white-space:pre; margin-right:9px; } .frow .e { width:24px; background:var(--orange); border-radius:0 6.5px 6.5px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { font:500 12px var(--mono); color:var(--orange); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Guía de estilo</h1>
+  <p class="lead">Ready Room · dirección visual LCARS · fuente de verdad: la pantalla de Figma retocada por Vanesa (2026-12-08). Referencia de valores en <code>BRAND.md</code> sección 5. Solo tema oscuro.</p>
+
+  <h2>1. Color</h2>
+  <div class="grid" id="colors"></div>
+  <p class="lead" style="margin-top:8px">Contraste de cada color de acento con texto oscuro encima (y como texto sobre el fondo): entre 8,9 y 12,1 a 1. Cálculo con la fórmula WCAG. <span class="ok">Verde</span>, <span class="err">rojo</span> y <span class="warn">naranja de aviso</span> se reservan para estados: nunca para píldoras ni decoración.</p>
+
+  <h2>2. Tipografía</h2>
+  <div class="box">
+    <div class="title" style="--c:var(--amber)">Decisión de la caché</div><code>Oswald Medium · mayúsculas · títulos 15 a 28 px, botones y píldoras</code>
+    <p style="margin:10px 0 2px">Elegí una caché para bajar la latencia de las consultas más repetidas.</p><code>Inter Regular · cuerpo 15,5 px, interlineado 1,6 · búsqueda 14 px</code>
+    <p class="label" style="margin:10px 0 2px">// esquema · 420 ms</p><code>JetBrains Mono · etiquetas y datos 10 a 12 px</code>
+    <p style="margin:8px 0 0;color:var(--muted);font-size:13px">Las tres fuentes están en <code>fonts/</code> con su licencia OFL, para funcionar sin conexión.</p>
+  </div>
+
+  <h2>3. Componentes</h2>
+  <div class="box row" style="gap:16px">
+    <div class="row"><input class="search" placeholder="Buscar en el guion…" aria-label="Buscar"><span class="saved">Guardado</span></div>
+    <div class="row"><button class="b-main">Editar</button><button class="b-ai">Analizar</button><button class="b-sim">Simulacro</button><label class="kill"><input type="checkbox"> apagar ia</label></div>
+    <div class="row"><button class="b-main" disabled>Deshabilitado</button></div>
+  </div>
+  <div class="grid" style="margin-top:10px; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr))">
+    <div class="box">
+      <div class="label" style="margin-bottom:6px">// esquema (los colores solo rotan por posición)</div>
+      <div class="pills">
+        <div class="pill" style="--c:var(--salmon)">Presentación</div>
+        <div class="pill active" style="--c:var(--amber)">Decisión de la caché</div>
+        <div class="pill" style="--c:var(--lilac)">Métricas y latencia</div>
+        <div class="pill" style="--c:var(--blue)">Seguridad</div>
+        <div class="pill" style="--c:var(--pink)">Mantenibilidad</div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="title" style="--c:var(--amber);margin:8px 0">Decisión de la caché</div>
+      <p style="margin:0 0 10px">Elegí una <a class="concept" href="#">caché</a> para bajar la <span class="hl">latencia</span> (resaltado del guion).</p>
+      <div class="card"><div class="h">// resultado</div><div class="b"><div><small style="color:var(--muted)">antes</small><div class="n" style="color:var(--lilac)">420 ms</div><div class="bar"><i style="width:100%;background:var(--lilac)"></i></div></div><div><small style="color:var(--muted)">después</small><div class="n" style="color:var(--amber)">180 ms</div><div class="bar"><i style="width:43%;background:var(--amber)"></i></div></div></div></div>
+    </div>
+    <div class="box">
+      <div class="finding useful"><div class="type">hueco</div><p style="margin:2px 0 6px">B7 dice que la caché redujo el tiempo, pero no da cifras.</p><button class="b-ai">Útil</button> <button>Inútil</button></div>
+      <p style="margin:12px 0 4px"><span class="state saved">Guardado</span></p>
+      <p style="margin:4px 0"><span class="state ok">Hallazgo útil</span> · <span class="state warn">Cerca del tope de gasto</span> · <span class="state err">No se pudo guardar. Tu texto sigue aquí.</span></p>
+      <p style="margin:6px 0 0;color:var(--muted);font-size:13px">El estado lleva siempre texto, nunca solo color.</p>
+    </div>
+  </div>
+
+  <h2>4. Marco y comportamiento responsive</h2>
+  <p class="lead">Regla: la pieza naranja (codo) ocupa todo el espacio libre; todo lo demás tiene tamaño fijo y se pega a los bordes. El brazo del codo mide lo mismo que las píldoras (<code>--pill-w: 140px</code>, un solo valor). Redimensiona la ventana para verlo.</p>
+  <div class="frame">
+    <div class="top"><div class="elbow"></div><h3>Bitácora de la capitana</h3><div class="cap"></div><div class="bars"><i></i><i></i><i></i></div></div>
+    <div class="foot"><div class="elbow-b"></div><div class="frow"><div class="b1"></div><div class="b2"></div><span class="t">FLOTA ESTELAR  /  LCARS</span><div class="e"></div></div></div>
+  </div>
+  <table style="margin-top:12px">
+    <tr><th>Medida</th><th>Valor</th></tr>
+    <tr><td>Hueco entre bloques</td><td>5 px; 9 px entre el bloque lila y el texto del pie, y entre ese texto y el remate</td></tr>
+    <tr><td>Margen exterior del marco</td><td>12 px (el mismo que la búsqueda y el esquema)</td></tr>
+    <tr><td>Altura de barras y bloques</td><td>9 px arriba, 13 px abajo; codo superior 43 px, inferior 22 px</td></tr>
+    <tr><td>Esquinas</td><td>Codo 24 px (arriba) y 16 px (abajo); píldoras 14 px a la izquierda y 4 px a la derecha; botones 17 px; tarjetas 12 px</td></tr>
+    <tr><td>Cabecera con la ventana estrecha</td><td>Por debajo de 700 px los botones bajan juntos a su propia fila; por encima, todo va en una fila y la búsqueda se estira</td></tr>
+    <tr><td>Sombras, degradados y animación</td><td>Ninguno</td></tr>
+  </table>
+
+  <h2>5. Barras de desplazamiento</h2>
+  <p class="lead">Extra finas: 4 px, pulgar naranja, pista transparente (en Firefox, el modo fino que ofrece el navegador). Se aplican a todo el desplazamiento, incluido el del esquema.</p>
+  <div class="box scroll"><p style="margin:0">Texto largo para ver la barra. Línea 1.<br>Línea 2.<br>Línea 3.<br>Línea 4.<br>Línea 5.<br>Línea 6.<br>Línea 7.<br>Línea 8.<br>Línea 9.<br>Línea 10.</p></div>
+
+  <h2>6. Qué no hacer</h2>
+  <div class="box"><ul style="margin:0;padding-left:20px">
+    <li>Degradados, sombras y animación.</li>
+    <li>Usar rojo, verde o el naranja de aviso para decorar; son solo para estados.</li>
+    <li>Estado solo con color: siempre con texto.</li>
+    <li>Valores de color o medidas escritos a mano en cada sitio: se usan las variables de <code>:root</code>.</li>
+  </ul></div>
+</main>
+<script>
+const C = [
+  ["Fondo","#0B0A0F","Ventana; color del texto sobre las píldoras"],["Superficie","#17131D","Búsqueda, tarjetas"],["Línea","#34283D","Bordes de 1 px, separadores"],
+  ["Texto","#F3EBF5","Cuerpo · 16,9:1"],["Texto secundario","#C5B9CB","Apoyo · 10,5:1"],
+  ["Naranja","#FFA252","Botón principal, marco, cabeceras · 9,9:1"],["Ámbar","#FFC04B","Título activo, barras · 12,1:1"],["Lila","#B9A2F1","Píldoras, enlaces · 8,9:1"],
+  ["Azul","#9CB8F3","Píldoras, «Guardado» · 9,9:1"],["Salmón","#F1A380","Píldoras · 9,7:1"],["Rosa","#DAA7D3","Píldoras · 9,8:1"],
+  ["Éxito","#6FCF74","Solo estados"],["Error","#F28B8B","Solo estados"],["Aviso","#F0B050","Solo estados"],["Resaltado de búsqueda","#5C4A00","Texto coincidente"]
+];
+document.getElementById("colors").innerHTML = C.map(([n, h, u]) => "<div class='sw'><div class='chip' style='background:" + h + "'></div><div><b>" + n + "</b><code>" + h + "</code><small>" + u + "</small></div></div>").join("");
+</script>
+</body>
+</html>
