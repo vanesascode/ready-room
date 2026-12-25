@@ -1,125 +1,99 @@
-# interview-assistant-app
+<p align="center">
+  <img src="docs/assets/banner.svg" width="100%" alt="Asistente de entrevistas: estudia, toma apuntes y llega con la respuesta a mano. Hecho con Python 3.13, FastAPI, Vue 3, TipTap y TypeScript.">
+</p>
 
-Asistente de entrevistas: editar, practicar y consultar el guion en un solo sitio.
+Una app personal para **estudiar** y para **preparar entrevistas**, a partes iguales. Tomo apuntes mientras aprendo y, con esa base, escribo, practico y consulto el guion de la entrevista. Corre entera en tu ordenador.
 
-App local para una sola persona: un servidor en Python (FastAPI) y una interfaz en Vue. Todo corre en tu ordenador (`127.0.0.1`); tus datos viven en una carpeta propia, fuera del repo.
+> **Estado:** en construcción. Ya se puede escribir, buscar, enlazar y consultar, tanto apuntes como guiones. La revisión con IA y el simulacro de preguntas están diseñados, pero aún no construidos.
 
-## Qué necesitas
+## Para qué la uso
 
-| Herramienta | Versión | Para qué |
-|---|---|---|
-| [Node.js](https://nodejs.org) | 24 LTS | La interfaz y los scripts |
-| [uv](https://docs.astral.sh/uv/) | reciente | El servidor: instala Python 3.13 y las dependencias por ti |
-| Git | reciente | El hook de commit |
-
-## Primera vez
-
-Desde la raíz del repo:
-
-```bash
-cd server && uv sync && cd ..
-cd web && npm ci && cd ..
-git config core.hooksPath .githooks
-```
-
-El último comando activa el hook de commit. Hay que repetirlo **una vez en cada clon** del repo (Git no activa los hooks por su cuenta). Ver [El hook de commit](#el-hook-de-commit).
-
-### La carpeta de datos
-
-El guion, el CV, la oferta y la configuración **no van en el repo**: viven en una carpeta tuya, y el servidor se niega a arrancar si no sabe cuál es.
-
-1. Crea la carpeta donde quieras, fuera del repo.
-2. Copia `server/.env.example` como `server/.env` y pon la ruta (absoluta y sin comillas):
-
-   ```
-   DATA_DIR=C:\ruta\a\tu\carpeta-de-datos
-   ```
-
-`server/.env` está en `.gitignore`: no se sube. Una variable de entorno `DATA_DIR` del sistema, si existe, gana sobre el fichero.
-
-**Cómo se organiza dentro:** una carpeta por entrevista, y en cada una su guion en un fichero llamado exactamente `guion.md`.
-
-```
-carpeta-de-datos\
-  config.json
-  ejemplo\guion.md
-  mi-prueba\guion.md
-  mi-prueba\contexto.md, cv.md, oferta.md
-```
-
-- Solo tienes que crear `guion.md`. La app crea `contexto.md`, `cv.md` y `oferta.md` cuando los rellenas con el botón «Contexto», y guarda copias del guion en `backups\`. Cualquier otro fichero (`borrador.md`, `guion2.md`…) lo ignora, sin avisar.
-- El nombre de la carpeta es el nombre de la entrevista: letras, números, guiones y guion bajo, sin espacios.
-- Una pieza del guion es un título `## 7 Título`: un número entero que no se repite, y después el título.
-
-**`config.json`:** los ajustes de la futura IA. La app lo crea la primera vez que arranca y después solo lo lee; se cambia con un editor de texto y se reinicia la app.
-
-| Ajuste | Qué es | Valor inicial |
-|---|---|---|
-| `sensitive_terms` | Palabras que nunca deben enviarse a la IA, entre comillas y separadas por comas | `[]` |
-| `ai_enabled` | IA encendida (`true`) o apagada (`false`) | `true` |
-| `cost_warning_eur` | Euros al mes a los que avisa | `5` |
-| `cost_limit_eur` | Euros al mes a los que se bloquea | `10` |
-
-La IA aún no está construida: hoy estos ajustes se guardan, pero no se usan. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras.
-
-## Arrancar
-
-```bash
-npm run dev
-```
-
-Arranca el servidor (`http://127.0.0.1:8000`) y la interfaz (`http://127.0.0.1:5173`) a la vez; Ctrl+C los para. Abre la interfaz y debe poner "Servidor conectado".
-
-Por separado, si solo quieres una parte: `uv run server` dentro de `server/`, o `npm run dev` dentro de `web/`. El servidor responde en `GET /api/health`.
-
-Si falla con "puerto en uso", hay otro servidor abierto en el 8000: ciérralo.
-
-### Leer un guion
-
-1. **Datos de ejemplo:** `npm run seed:example` crea la entrevista `ejemplo` en tu carpeta de datos, con un guion ficticio de 18 piezas. Si ya existe, no la toca y lo dice.
-2. **Qué entrevista se abre:** la que indique la dirección con `?entrevista=` y el nombre de la carpeta, por ejemplo `http://127.0.0.1:5173/?entrevista=mi-prueba`. Sin nada, abre la última que abriste en ese navegador; la primera vez, o si ya no existe, la primera por orden alfabético. La parte de la dirección antes del `?` no elige nada.
-3. **Cuál has abierto y cómo cambiar:** su nombre es el título de la cabecera. Haz clic en él para ver los demás guiones y elegir otro; lo que tengas sin guardar se guarda antes.
-
-Para añadir otro guion, crea otra carpeta con su `guion.md`: aparece en la lista al abrirla.
-
-## Comprobar el código
-
-```bash
-npm run check
-```
-
-Ejecuta, una tras otra, todas las comprobaciones, y al final lista las que han fallado:
-
-- **Servidor:** `ruff` (estilo y formato), `pyright` (tipos) y `pytest`.
-- **Interfaz:** ESLint, Prettier, tipos y construcción (`vue-tsc` y `vite build`), y Vitest.
-- **Scripts:** las pruebas del guardián del hook.
-
-Lo ejecutan igual el hook de commit y la CI de GitHub.
-
-## El hook de commit
-
-Antes de cada `git commit`, `.githooks/pre-commit` ejecuta:
-
-1. **El guardián** (`scripts/guard-commit.mjs`), que rechaza el commit si:
-   - incluye un fichero que parece personal por su nombre o por el de cualquiera de sus carpetas: `guion`, `cv`, `oferta`, `offer`, `resume`, `curriculum`, `terminos`, `sensitive`, `secret(s)` o `credential(s)` (solos o dentro del nombre, como en `mi-guion.md`), además de `config.json`, `.env` o `.env.*` (menos `.env.example`), claves (`.pem`, `.key`, `.p12`, `.pfx`) y `id_rsa`;
-   - añade un comentario `REVIEW CLAUDE` sin resolver en cualquier fichero que no sea Markdown (`.md`, donde sí se puede hablar de la etiqueta).
-
-   Los ejemplos ficticios caben dentro de `spikes/*/fixtures/`, `server/tests/fixtures/` o `web/tests/fixtures/`.
-2. **`npm run check`**.
-
-Si algo falla, el commit no se hace y el mensaje dice qué arreglar. No uses `--no-verify`: la CI de GitHub vuelve a ejecutar `check` en cada PR.
-
-## Cómo está organizado
-
-| Carpeta | Qué hay |
+| 50 % estudiar | 50 % preparar entrevistas |
 |---|---|
-| `server/` | Servidor FastAPI (Python, gestionado con `uv`) |
-| `server-address.json` | Host y puerto del servidor: lo leen el servidor y el proxy de la interfaz, para no repetirlo |
-| `web/` | Interfaz Vue con Vite y TypeScript |
-| `scripts/` | `dev.mjs` (arranque), `check.mjs` (comprobaciones) y `guard-commit.mjs` (guardián del hook) |
-| `.githooks/` | El hook `pre-commit` |
-| `.github/workflows/` | `check.yml` (CI) y `estado-del-proceso.yml` (exige actualizar el roadmap) |
-| `docs/` | Documentos del proyecto: roadmap, spec, arquitectura, backlog y plan en curso |
-| `spikes/` | Pruebas de concepto ya terminadas, con su resultado en `docs/adr/` |
+| Tomo apuntes de lo que aprendo, los ordeno en piezas y enlazo los conceptos entre sí | Escribo mis respuestas, las practico y las tengo a mano durante la entrevista |
 
-Todo el código va en inglés; la documentación, en español. Para saber en qué punto está el proyecto, lee el bloque "Estado actual" de [`docs/ROADMAP.md`](docs/ROADMAP.md). [`CLAUDE.md`](CLAUDE.md) indica dónde está cada cosa, incluidas las reglas para trabajar en el repo.
+Van juntas porque para preparar una entrevista primero hay que estudiar.
+
+## Antes y después
+
+**Antes:** mi guion vivía en un Google Doc, cómodo para escribir pero lento para encontrar algo, o en una web hecha a mano, rápida para consultar pero incómoda de editar. En plena entrevista tardaba entre 2 y 4 segundos en llegar a cada respuesta, así que acababa tirando de memoria.
+
+**Ahora:** estudio, escribo y consulto en el mismo sitio. Cada tema o respuesta es una pieza con su botón de color, y llego a ella con un clic, con el buscador o saltando desde otra pieza.
+
+<sub>Los 2-4 segundos son una estimación mía. El objetivo es bajar a 1 segundo, y se medirá en el piloto de enero de 2027.</sub>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" width="720" alt="Demostración con datos inventados. Se escribe un apunte sobre índices en SQL y se enlaza la palabra caché con su explicación; al hacer clic en el enlace, la app salta a esa pieza. Después se arrastra la pieza Un reto técnico al principio del esquema y el texto cambia de orden. Un clic en otra pieza lleva a ella. Por último se despega al modo entrevista, se busca la palabra reto, la app llega a esa respuesta y un enlace lleva a la explicación de la caché.">
+</p>
+
+<details>
+<summary>Ver una captura fija</summary>
+<p align="center">
+  <img src="docs/assets/demo-final.png" width="720" alt="La app en modo edición: el esquema de piezas de colores a la izquierda y el texto a la derecha.">
+</p>
+</details>
+
+## Qué hace
+
+| Acción | Para qué sirve |
+|---|---|
+| **Escribir** | Texto con formato, listas, tablas y colores. Se guarda solo, con copias de seguridad. |
+| **Buscar** | Encuentra una palabra en todo el texto mientras la escribes. |
+| **Enlazar** | Une dos conceptos o respuestas y salta de una a otra. |
+| **Ordenar** | Arrastra una pieza en el esquema y el texto se mueve con ella. |
+| **Despegar** | Modo entrevista: quita los botones de edición y deja solo lo que necesitas para leer. |
+
+## Inspiración: el puente de una nave estelar
+
+Soy una trekkie, y estudiar motiva mucho más si parece que estás en el puente de la Enterprise.
+
+El diseño se inspira en **LCARS** (*Library Computer Access/Retrieval System*), la interfaz de los ordenadores de la Flota Estelar que Michael Okuda creó para *Star Trek: La nueva generación*. Sus barras curvas, sus píldoras de colores y su fondo negro son los de la nave del capitán Picard, la Enterprise-D.
+
+No es solo decoración. LCARS imagina un ordenador al que preguntas algo y te lleva a la respuesta, y eso es justo lo que necesito cuando estudio y cuando me entrevistan:
+
+| En la nave | En la app |
+|---|---|
+| La biblioteca del ordenador | Mis apuntes y mis guiones, divididos en piezas |
+| Los paneles de colores | El esquema: cada pieza es un botón, a un clic |
+| Prepararse antes de la misión | Estudiar, escribir y enlazar conceptos |
+| Despegar | El modo entrevista: fuera los controles de edición, solo lo imprescindible |
+
+También me gusta lo que hay detrás: una tripulación que explora por curiosidad, que aprende de lo que no conoce y que llega preparada. Así quiero ir yo a una entrevista.
+
+<sub>Proyecto personal de una fan, sin ánimo de lucro ni relación con los titulares de Star Trek. Star Trek, LCARS y los nombres relacionados son marcas de sus propietarios.</sub>
+
+## Cómo se hizo
+
+```mermaid
+flowchart LR
+  A["Navegador<br>Vue + TipTap"] <--> B["Servidor local<br>FastAPI"]
+  B <--> C[("Tus ficheros<br>Markdown")]
+  B -.-> D["IA<br>por construir"]
+  classDef lilac fill:#b9a2f1,stroke:#b9a2f1,color:#0b0a0f
+  classDef orange fill:#ffa252,stroke:#ffa252,color:#0b0a0f
+  classDef amber fill:#ffc04b,stroke:#ffc04b,color:#0b0a0f
+  classDef pending fill:#17131d,stroke:#daa7d3,color:#f3ebf5,stroke-dasharray:5 5
+  class A lilac
+  class B orange
+  class C amber
+  class D pending
+```
+
+| Decisión | Por qué |
+|---|---|
+| [App local](docs/adr/ADR-001-app-local-web.md), sin nube ni cuentas | Los apuntes, el guion y el CV se quedan en mi disco, y alojarla cuesta 0 € |
+| [Markdown en ficheros](docs/adr/ADR-002-formato-y-almacenamiento.md), sin base de datos | Puedo leer y copiar mis textos aunque la app no funcione |
+| [Python y Vue](docs/adr/ADR-005-stack-y-calidad.md) | Python por sus herramientas para evaluar IA; Vue con TipTap por el editor |
+| [Reglas de la IA en el código](docs/adr/ADR-004-p1-y-p4-por-mecanismo.md), no solo en las instrucciones (diseñado) | Pedirle a un modelo que no invente no es una garantía: el servidor comprobará cada cita |
+| [Lógica separada del diseño](docs/ARCHITECTURE.md) | Puedo cambiar el aspecto sin tocar las reglas ni sus pruebas |
+
+**Método:** primero el problema, después la especificación y al final el código, desarrollado con agentes de IA. Yo decido, pruebo la app y fusiono. Las mismas comprobaciones automáticas se ejecutan en cada commit y en cada PR.
+
+## Arranque
+
+```bash
+npm run dev     # abre la app en http://127.0.0.1:5173
+npm run check   # comprueba el código
+```
+
+La primera vez, sigue la [guía de instalación](docs/DESARROLLO.md).
