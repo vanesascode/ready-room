@@ -501,3 +501,23 @@ def test_a_damaged_log_is_reported(tmp_path: Path) -> None:
     damage_the_log(tmp_path)
     response = client.get("/api/gasto")
     assert (response.status_code, response.json()["code"]) == (500, "event_log")
+
+
+@pytest.mark.parametrize(
+    ("terms", "error"), [(["Azul"], SensitiveTermsFound), ([], NoSensitiveTerms)]
+)
+def test_terms_changed_while_counting_stop_the_call(
+    tmp_path: Path, terms: list[str], error: type[Exception]
+) -> None:
+    class ClientWithChange(FakeClient):
+        def count_tokens(
+            self, request: AiRequest, output: type[BaseModel], timeout: float
+        ) -> int:
+            write_config(tmp_path, sensitive_terms=terms)
+            return super().count_tokens(request, output, timeout)
+
+    client = ClientWithChange()
+    with pytest.raises(error):
+        gateway(tmp_path, client).ask(request("soy de Azul"), Answer)
+    assert client.calls == 0
+    assert [event.event for event in read_events(tmp_path)] == ["privacy_block"]

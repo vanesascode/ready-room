@@ -211,3 +211,4 @@ No se ha enviado nada a la IA.
 - 2026-12-27 · Vanesa prueba el paso 5: bien, se queda la franja. Paso 6 hecho: documentos al día y `BACKLOG.md` con las incidencias de este repositorio.
 - 2026-12-27 · Revisión crítica y revisión de código final (4 hallazgos). Seis cambios aprobados por Vanesa: términos con signos, motivo en pantalla (dos casos), filtro en las instrucciones, coste reservado antes de llamar (`ai_call_started`) y evento `cost_block` al parar por el tope. Queda como límite conocido el tiempo máximo si la respuesta llega a trozos.
 - 2026-12-28 · Revisión manual de Vanesa: 5 de 5 bien. `npm run dev` espera al servidor antes de abrir la interfaz (Vanesa). Informe final en `docs/review/h10-informe-final.md`.
+- 2026-12-28 · PR #10 abierta. CodeRabbit deja 10 avisos: 5 arreglados y 5 descartados (Vanesa); detalle en el informe final.

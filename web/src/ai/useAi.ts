@@ -14,6 +14,19 @@ export function useAi(notice: Ref<string | null>) {
   const aiStatus = ref<AiStatus | null>(null);
   const aiProblem = ref("");
   const changingAi = ref(false);
+  let shownNotice: string | null = null;
+
+  function showNotice(message: string) {
+    shownNotice = message;
+    notice.value = message;
+  }
+
+  function clearNotice() {
+    if (notice.value === shownNotice) {
+      notice.value = null;
+    }
+    shownNotice = null;
+  }
 
   async function refreshAi() {
     try {
@@ -27,7 +40,11 @@ export function useAi(notice: Ref<string | null>) {
 
   async function retryAi() {
     await refreshAi();
-    notice.value = aiProblem.value || null;
+    if (aiProblem.value) {
+      showNotice(aiProblem.value);
+    } else {
+      clearNotice();
+    }
   }
 
   async function toggleAi() {
@@ -35,16 +52,17 @@ export function useAi(notice: Ref<string | null>) {
       return;
     }
     if (!aiStatus.value.allowed_by_config) {
-      notice.value = OFF_IN_CONFIG;
+      showNotice(OFF_IN_CONFIG);
       return;
     }
     const enabled = !aiStatus.value.enabled;
     changingAi.value = true;
     try {
       aiStatus.value = await saveAiEnabled(enabled);
+      clearNotice();
     } catch {
       await refreshAi();
-      notice.value = failureMessage(enabled);
+      showNotice(failureMessage(enabled));
     } finally {
       changingAi.value = false;
     }

@@ -11,7 +11,13 @@ from server.interviews.script_store import Piece, split_pieces
 
 SourceName = Literal["guion", "instrucciones"] | ContextName
 
-_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_URL_CHAR = r"[^()\\\s]|\\."
+_IN_PARENTHESES = rf"\((?:{_URL_CHAR}|\((?:{_URL_CHAR})*+\))*+\)"
+_LINK_URL = rf"(?:<[^<>\n]*>|(?:{_URL_CHAR}|{_IN_PARENTHESES})*+)"
+_LINK_TITLE = r"""(?:"(?:[^"\\]|\\.)*+"|'(?:[^'\\]|\\.)*+')"""
+_LINK = re.compile(
+    rf"\[([^\]]*)\]\((?:\s*+{_LINK_URL}(?:\s++{_LINK_TITLE})?\s*+|[^)]*)\)"
+)
 _QUOTE_MARKS = re.compile(r"^[ \t]*(?:>[ \t]?)+", re.MULTILINE)
 _BLOCK_TAG = re.compile(r"</?(?:br|p|div|li|td|th|tr|hr)\b[^<>]*>", re.IGNORECASE)
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -71,7 +77,7 @@ def _fold(text: str) -> str:
 
 def _readings(text: str) -> list[str]:
     decoded = unquote(text)
-    plain = _QUOTE_MARKS.sub("", _LINK.sub(r"\1", decoded))
+    plain = _QUOTE_MARKS.sub("", unquote(_LINK.sub(r"\1", text)))
     plain = _TAG.sub("", _BLOCK_TAG.sub(" ", plain))
     without_format = [
         html.unescape(marks.sub(lambda match: match.group(1) or "", plain))

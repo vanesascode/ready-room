@@ -1,8 +1,10 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
+import { ref } from "vue";
 
 import App from "../App.vue";
 import type { AiStatus } from "./ai";
+import { useAi } from "./useAi";
 
 const base: AiStatus = {
   enabled: true,
@@ -174,4 +176,35 @@ test("the interview mode hides it", async () => {
   const wrapper = await open();
   await wrapper.get("[data-testid=interview-start]").trigger("click");
   expect(wrapper.find("[data-testid=ai-strip]").exists()).toBe(false);
+});
+
+test("a change that works removes the warning of the one that failed", async () => {
+  const options: Parameters<typeof stubServer>[1] = { save: "off-unsaved" };
+  stubServer({}, options);
+  const wrapper = await open();
+  await press(wrapper);
+  expect(wrapper.text()).toContain("no se ha podido guardar");
+  options.save = undefined;
+  await press(wrapper);
+  expect(aiSwitch(wrapper).text()).toBe("IA ON");
+  expect(wrapper.text()).not.toContain("no se ha podido guardar");
+});
+
+test("a change that works keeps the notices of other parts", async () => {
+  stubServer();
+  const notice = ref<string | null>("Otro aviso");
+  let ai!: ReturnType<typeof useAi>;
+  mounted.push(
+    mount({
+      setup() {
+        ai = useAi(notice);
+        return () => null;
+      },
+    }),
+  );
+  await flushPromises();
+  await ai.retryAi();
+  await ai.toggleAi();
+  expect(ai.aiStatus.value?.enabled).toBe(false);
+  expect(notice.value).toBe("Otro aviso");
 });

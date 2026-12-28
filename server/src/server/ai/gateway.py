@@ -156,6 +156,7 @@ class AiGateway:
         task = request.task
         highest_cost = cost_of(task.model, input_tokens, task.max_output_tokens)
         config, events = self._read_if_enabled()
+        self._check_privacy(request, config.sensitive_terms, confirmed_terms)
         self._check_limit(request, events, highest_cost, config)
         timeout = self._time_left(deadline)
         return self._call(self._client, request, output, highest_cost, timeout)

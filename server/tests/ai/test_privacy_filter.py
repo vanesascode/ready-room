@@ -142,3 +142,24 @@ def test_a_confirmation_is_only_valid_for_the_terms_already_seen() -> None:
         )
     assert [finding.term for finding in error.value.findings] == terms
     assert "Azul" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "(https://example.com/a_(b))",
+        "(https://example.com/a_(b_(c)))",
+        "(https://example.com/a\\)b)",
+        "(https://example.com/a%29b)",
+        "(<https://example.com/a)b>)",
+        '(#7 "a) b")',
+        "(#7 'a) b')",
+        "(not a link target)",
+    ],
+)
+def test_a_term_split_by_a_link_is_found_whatever_its_target(link: str) -> None:
+    assert found("Orión", f"[Ori]{link}ón")
+
+
+def test_text_next_to_a_link_is_not_lost() -> None:
+    assert found("Orión", "([ver](https://example.com/a_(b))) Orión (fin)")

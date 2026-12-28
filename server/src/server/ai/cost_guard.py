@@ -43,8 +43,12 @@ def cost_of(model: str, input_tokens: int, output_tokens: int) -> float:
     return (input_tokens * price.input + output_tokens * price.output) / 1_000_000
 
 
+def _utc_month(moment: datetime) -> tuple[int, int]:
+    utc = moment.astimezone(UTC)
+    return utc.year, utc.month
+
+
 def month_spend(events: Sequence[Event], now: datetime) -> float:
-    today = now.astimezone(UTC)
     finished = {event.call_id for event in events if event.event == AI_CALL}
     costs = [
         event.cost_eur or 0
@@ -53,7 +57,7 @@ def month_spend(events: Sequence[Event], now: datetime) -> float:
             event.event == AI_CALL
             or (event.event == AI_CALL_STARTED and event.call_id not in finished)
         )
-        and (event.at.year, event.at.month) == (today.year, today.month)
+        and _utc_month(event.at) == _utc_month(now)
     ]
     return round(math.fsum(costs), 6)
 

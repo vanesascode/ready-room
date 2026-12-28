@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -12,7 +12,7 @@ from server.ai.cost_guard import (
     spend_state,
 )
 from server.app_config import AppConfig
-from server.events.event_log import append_event, read_events
+from server.events.event_log import Event, append_event, read_events
 
 NOW = datetime(2026, 12, 26, tzinfo=UTC)
 CONFIG = AppConfig()
@@ -94,3 +94,11 @@ def test_a_call_that_could_pass_the_limit_is_stopped(
 def test_a_call_that_fits_is_allowed_and_a_higher_limit_unblocks() -> None:
     ensure_within_limit(9.99, 0.01, CONFIG)
     ensure_within_limit(10, 0.1, AppConfig(cost_limit_eur=20))
+
+
+def test_a_line_with_another_time_zone_counts_in_its_utc_month() -> None:
+    new_york = timezone(timedelta(hours=-5))
+    at = datetime(2026, 12, 31, 19, 30, tzinfo=new_york)
+    events = [Event(at=at, event="ai_call", cost_eur=1)]
+    assert month_spend(events, datetime(2027, 1, 1, 1, tzinfo=UTC)) == 1
+    assert month_spend(events, NOW) == 0

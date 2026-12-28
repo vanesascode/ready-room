@@ -49,6 +49,7 @@ Fuera de la carpeta, la puerta usa dos ficheros de la carpeta de datos:
    ├─ 6. Contar los tokens            llm_client.py  → Anthropic
    ├─ 7. ¿Demasiado largo?            gateway.py         sí → too_large
    ├─ 8. ¿Sigue encendida?            switch.py          no → ai_disabled
+   │     ¿Algún término nuevo?        privacy_filter.py  sí → sensitive_terms
    │     ¿Cabe el coste máximo?       cost_guard.py      no → cost_limit
    │
    ├─ 9. Apuntar el coste máximo      eventos.jsonl  (ai_call_started)
