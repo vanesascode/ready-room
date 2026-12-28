@@ -1,219 +1,213 @@
-# Plan actual: H9 Contexto, configuración y cambio de guion
+# Plan actual: H10 Puerta de la IA con límites
 
-Historia H9 (incidencia #10) · Estado: **en curso (aprobado por Vanesa el 2026-12-24)**
+Historia H10 (incidencia #2) · Estado: **en curso (aprobado por Vanesa el 2026-12-26)**
 
 > Fichero temporal para gestionar esta historia: se sobrescribe en la siguiente. Las casillas `[x]` se marcan solo con la prueba pasada o con tu «bien». No se escribe código hasta que apruebes.
 
-**Qué se quiere:** cambiar de guion con un clic en el título, pegar el contexto, el CV y la oferta en la app, y tener un fichero de configuración para la IA.
+**Qué se quiere:** que nada llegue a la IA sin pasar antes por una puerta que protege tus datos y tu dinero.
 
 **Qué entra y qué no:**
 - **Entra:**
-  - pegar texto (Q4, `SPEC.md`, sección 8) y que siga ahí tras reiniciar (incidencia #10);
-  - las pestañas Contexto, CV y Oferta (fila «Pestañas de contexto» del inventario de `SPEC.md`);
-  - `config.json` con términos sensibles, interruptor de IA y umbrales (`ARCHITECTURE.md`, sección 4, «Propiedad del dato»).
-- **Entra y es nuevo:**
-  - cambiar de guion desde el título (Vanesa, 2026-12-23). Estaba aplazado en `ROADMAP.md`, «Descartado o aplazado», como «Selector de entrevistas en la cabecera»;
-  - dejar de abrir `demo` por defecto: tus carpetas son ahora `backend` y `softskills`, así que hoy la app sin `?entrevista=` dice que no existe la entrevista;
-  - la limpieza de `CLAUDE.md` y la frase del `README.md`, dentro del commit del tramo 1.
-- **No entra:** crear, renombrar o borrar guiones desde la app; usar los textos o la configuración con la IA y el botón «Apagar IA» (H10 a H12).
+  - parar el envío si la IA está apagada, si hay un término sensible o si se llega al techo de gasto (criterios A3, A7 y A8, `SPEC.md`, sección 6, «Criterios de aceptación»);
+  - el interruptor «Apagar IA» y el gasto del mes, a la vista (`SPEC.md`, «Inventario de elementos de interfaz»);
+  - el cliente que habla con la IA, con el SDK oficial de Anthropic;
+  - el registro en `eventos.jsonl` de llamadas, bloqueos y del interruptor.
+- **No entra:** los botones «Analizar» (H12) y «Nuevo simulacro» (H11). Al acabar H10 verás el interruptor y el gasto, pero **la app aún no llamará a la IA**: H11 y H12 usarán esta puerta.
 
 **Qué tienes que revisar y decidir:** primero las **decisiones (1️⃣)** y los **pasos (2️⃣)**; después, en **3️⃣ Más información**, las suposiciones, los criterios y los riesgos. Antes de aprobar, repasa también `SPEC.md`, `ARCHITECTURE.md`, `BRAND.md` y `CONSTITUTION.md`: el plan no debe contradecirlos.
 
-**Dónde:** servidor (`server/src/server`) e interfaz (`web/src`). Una PR, rama `historia/h9-contexto-y-configuracion`.
+**Dónde:** casi todo en el servidor (`server/src/server`) y la franja de abajo en la interfaz (`web/src`). Una PR, rama `historia/h10-puerta-ia`.
+
+**Coste de construirla:** 0 €. Las pruebas usan una IA falsa.
 
 ## 1️⃣ Decisiones que son tuyas
 
-### Decisión 1: ¿Qué guion se abre al entrar sin elegir ninguno?
+### Decisión 1: ¿Dónde van «Apagar IA» y el gasto?
 
-**En llano:** hoy se abre `demo`, que ya no existe. Con `?entrevista=backend` en la dirección se seguirá abriendo ese.
-
-- **A. El último que abriste** — ✅ sigues donde estabas · ⚠️ lo recuerda el navegador: en otro navegador se abre el primero de la lista.
-- **B. Siempre el primero por orden alfabético** — ✅ siempre igual · ⚠️ para `softskills` tienes que cambiar cada vez.
-
-👉 **Recomiendo A:** la primera vez, o si esa carpeta ya no existe, abre el primero de la lista.
-**Elegido:** A, el último que abriste (Vanesa, 2026-12-24).
-
-### Decisión 2: ¿Desde dónde se abren Contexto, CV y Oferta?
-
-**En llano:** la spec pide las tres pestañas, pero no dice cómo se llega a ellas.
+**En llano:** la spec los pone en la cabecera, pero la barra ya tiene muchos botones.
 
 ```
-A. [Buscar…] [Guardado] … [Contexto]      B. backend ▾
-                                             ├ backend
-                                             ├ softskills
-                                             └ Contexto, CV y oferta
+A. Un solo botón en la barra       B. Siempre a la vista en la franja de abajo
+   [Buscar…] … [IA · 1,20 €]          FLOTA ESTELAR / LCARS  [IA ON] 1,20 € 🚀
+                 ├ Gasto: 1,20 de 10 €
+                 └ [Apagar IA]
 ```
 
-- **A. Un botón «Contexto» en la barra** — ✅ siempre a la vista · ⚠️ otro botón en una barra que ya tiene muchos.
-- **B. Una opción al final del menú del título** — ✅ no carga la barra · ⚠️ más escondido, y mezcla cambiar de guion con otra cosa.
+- **A. Un botón «IA» que se despliega** — ✅ ocupa poco y enseña el gasto sin abrirlo · ⚠️ apagar son dos clics.
+- **B. En la franja de abajo** — ✅ apagar es un clic · ⚠️ a 480 px esa franja ya va justa.
 
-👉 **Recomiendo A:** el menú del título queda solo para cambiar de guion.
-**Elegido:** A, un botón «Contexto» en la barra (Vanesa, 2026-12-24).
+👉 **Recomiendo A:** cambia de color al avisar (5 €) y al bloquear (10 €). En modo entrevista no sale.
+**Elegido:** B, en la franja de abajo (Vanesa, 2026-12-26; confirmado tras probarla el 2026-12-27). El cambio de color y no salir en modo entrevista se mantienen.
 
-### Decisión 3: ¿Cada guion tiene su contexto, CV y oferta, o se comparten?
+### Decisión 2: ¿Cómo se busca un término sensible?
 
-**En llano:** la arquitectura los guarda por carpeta. Con `backend` y `softskills`, si son para la misma entrevista, pegarías lo mismo dos veces.
+**En llano:** apuntas `Orión` en la lista. ¿Debe parar también `OrionAPI`? En los dos casos dan igual las mayúsculas, las tildes y el formato (`**Ori**ón`).
 
-```
-A. backend/cv.md  y  softskills/cv.md      B. un solo cv.md para todos
-```
+- **A. También dentro de otras palabras** — ✅ para `OrionAPI` y `orion_prod` · ⚠️ un término muy corto salta de más: `ana` pararía «semana».
+- **B. Solo la palabra entera** — ✅ menos avisos falsos · ⚠️ `OrionAPI` se escapa y sale a la IA.
 
-- **A. Cada guion los suyos** — ✅ como está aprobado; vale para ofertas distintas · ⚠️ repites el texto si coincide.
-- **B. Compartidos por todos** — ✅ pegas una vez · ⚠️ cambia la arquitectura y no vale si preparas dos ofertas.
+👉 **Recomiendo A:** un aviso de más se arregla; un dato enviado, no.
+**Elegido:** B, solo la palabra entera (Vanesa, 2026-12-26). `orion_prod`, `orion-prod` y `orion.prod` sí paran, porque el signo separa palabras; `OrionAPI` y `orion2` no: si te importan, se apuntan aparte.
 
-👉 **Recomiendo A** si serán entrevistas distintas; **B** si todos tus guiones son para la misma. Esto solo lo sabes tú.
-**Elegido:** A, cada guion los suyos (Vanesa, 2026-12-24).
+### Decisión 3: ¿Qué pasa si la lista de términos está vacía?
 
-**Instalaciones que necesitaré:** ninguna.
+**En llano:** la lista empieza vacía. Con ella vacía, el filtro no protege nada. El ADR-004 pide rellenarla antes del primer análisis, pero no dice qué pasa si se te olvida.
+
+- **A. No se envía nada hasta que haya un término** — ✅ no puedes olvidarte · ⚠️ si no tienes nada sensible, tienes que escribir uno igualmente.
+- **B. Se envía, con un aviso** — ✅ más cómodo · ⚠️ depende de que leas el aviso.
+
+👉 **Recomiendo A.**
+**Elegido:** A, no se envía nada hasta que haya un término (Vanesa, 2026-12-26).
+
+### Decisión 4: ¿Qué modelo se usa para analizar?
+
+**En llano:** el ADR-003 eligió Sonnet 5.5 de forma provisional. Ya existe Sonnet 5.6 y cuesta lo mismo: 2 $ por millón de tokens de entrada y 10 $ de salida (página oficial de precios, 2026-12-25).
+
+- **A. Sonnet 5.6** — ✅ el más nuevo al mismo precio · ⚠️ hay que actualizar el ADR-003.
+- **B. Sonnet 5.5** — ✅ lo ya aprobado · ⚠️ empezar con el anterior.
+
+👉 **Recomiendo A.** Las preguntas del simulacro siguen con Haiku 5.5 (0,10 $ y 0,50 $). La elección definitiva se mide en H14.
+**Elegido:** A, Sonnet 5.6 para el trabajo real; mientras se prueba, Haiku 5.5 (el más barato) con el esfuerzo de razonamiento en `low`. Junto al modelo irá un comentario que diga que el previsto es Sonnet 5.6 y que antes de quedarse con uno hay que hacer evaluaciones (Vanesa, 2026-12-26). Para que quepa el comentario, el modelo va en el código y no en `config.json`: cambia `ARCHITECTURE.md`, secciones 4, 5 y 8 (paso 6).
+
+**Instalaciones que necesitaré:** `anthropic`, el SDK oficial para Python (hoy, la 2.25.0).
 
 ## 2️⃣ Pasos
 
-Tres tramos, cada uno con su commit.
+Tres tramos y un solo commit al final (Vanesa, 2026-12-26).
 
-### Tramo 1: cambiar de guion
+### Tramo 1: las comprobaciones, sin IA
 
-### Paso 1: el título abre la lista de guiones 🧪
+### Paso 1: el registro de eventos
 
-**Qué pasa:** haces clic en el título y se despliegan tus guiones. Eliges uno y se abre. La lista sale de las carpetas de datos: si añades o renombras una, aparece al recargar.
+**Qué pasa:** el servidor añade líneas con fecha a `eventos.jsonl`, en tu carpeta de datos. Nunca edita ni borra las anteriores.
+
+- **Reglas:** guarda qué pasó y cuánto costó, nunca tu texto ni los términos encontrados.
+- 🧪 **Lo pruebas tú:** no; pruebas automáticas.
+- 📁 **Archivos:** `server/src/server/events/event_log.py`, `server/tests/`.
+- ☑️ **Hecho:** [x] (pruebas automáticas, 2026-12-26)
+
+### Paso 2: el filtro de privacidad
+
+**Qué pasa:** antes de enviar, busca tus términos en todo lo que saldría. Si encuentra alguno, para y dice cuál y dónde.
 
 ```
-┌ backend ▾ ───────────
-│ ● backend
-│   softskills
+No se ha enviado nada a la IA.
+«Orión» aparece en: pieza 7 «Decisión de la caché», CV
 ```
 
 - **Reglas:**
-  - si hay cambios sin guardar, se guardan antes de cambiar; si el guardado falla, no cambia y lo dice;
-  - se maneja también con teclado (↑/↓, Enter); Esc o un clic fuera la cierran;
-  - si el guion de la dirección no existe, el título sigue sirviendo para elegir otro;
-  - en modo entrevista el título está oculto, así que se cambia desde edición.
-- 🧪 **Lo pruebas tú:** con `backend` abierto.
-    1. Escribe una palabra y, sin esperar, haz clic en el título y elige `softskills`.
-    2. Vuelve a `backend` igual.
-    3. Abre la app sin `?entrevista=`.
+  - mira el guion, el CV, la oferta y el contexto;
+  - puedes confirmar el envío de forma expresa (decisión D5, `SPEC.md`, sección 8). Vale solo para los términos que has visto: si aparece otro, vuelve a parar. El botón llega con H12.
+- 🧪 **Lo pruebas tú:** no; pruebas automáticas.
+- 📁 **Archivos:** `server/src/server/ai/privacy_filter.py`, `server/tests/`.
+- ☑️ **Hecho:** [x] (pruebas automáticas, 2026-12-26)
 
-    ➜ Se abre cada guion, la palabra sigue en `backend` y en el 3 se abre el de la decisión 1.
-- 📁 **Archivos:** `server/src/server/script_store.py` y `app.py` (listar guiones), `web/src/api/`, `web/src/layout/` (menú del título), `App.vue`, pruebas; `CLAUDE.md` y `README.md`.
-- ☑️ **Hecho:** [x] (punto de control en «funciona bien», 2026-12-24)
+### Paso 3: el control de gasto y el interruptor
 
-### Tramo 2: contexto, CV y oferta
+**Qué pasa:** suma lo gastado en el mes. A 5 € avisa y a 10 € bloquea hasta el mes siguiente o hasta que subas el techo en `config.json`.
 
-### Paso 2: el servidor guarda los tres textos
+- **Reglas:**
+  - antes de llamar calcula lo máximo que podría costar: si con eso se pasa del techo, no llama;
+  - si `eventos.jsonl` no se puede leer, no llama, porque no sabría cuánto llevas;
+  - el interruptor se recuerda al reiniciar.
+- 🧪 **Lo pruebas tú:** no; pruebas automáticas.
+- 📁 **Archivos:** `server/src/server/ai/cost_guard.py`, `ai/switch.py`, `server/tests/`.
+- ☑️ **Hecho:** [x] (pruebas automáticas, 2026-12-26)
 
-**Qué pasa:** el servidor lee y guarda `contexto.md`, `cv.md` y `oferta.md`, con la misma escritura segura que el guion.
+### Tramo 2: la puerta y el cliente de la IA
 
-- 🧪 **Lo pruebas tú:** no; lo cubren las pruebas automáticas.
-- 📁 **Archivos:** `server/src/server/` (almacén nuevo y `app.py`), `server/tests/`.
-- ☑️ **Hecho:** [x] (pruebas automáticas, 2026-12-24)
+### Paso 4: la puerta une todo y llama
 
-### Paso 3: las tres pestañas 🧪
-
-**Qué pasa:** se abre una vista con las pestañas Contexto, CV y Oferta, cada una con su cuadro de texto. Se guarda sola y muestra «Guardado».
+**Qué pasa:** H11 y H12 pedirán cosas a la IA solo por aquí. Las comprobaciones van en este orden y la primera que falla para el envío:
 
 ```
-[Contexto] [CV] [Oferta]            Guardado
-┌──────────────────────────────────────────┐
-│ Pega aquí el texto…                      │
-└──────────────────────────────────────────┘
+¿encendida? → ¿hay clave? → ¿términos? → ¿tamaño? → ¿gasto? → IA → anota el coste
 ```
 
-- **Reglas:** cambiar de pestaña o volver al guion no pierde nada; si falla el guardado, avisa y conserva el texto.
-- 🧪 **Lo pruebas tú:**
-    1. Pega un texto en cada pestaña y espera a «Guardado».
-    2. Para la app, arráncala otra vez y vuelve a las pestañas.
+- **Reglas:**
+  - una sola llamada a la vez, para que dos a la vez no se salten el techo;
+  - tiempo máximo: 90 s para el análisis y 15 s para las preguntas, reintento incluido;
+  - un solo reintento, a los 2 s, si la IA está saturada, falla o responde mal. Cada intento se anota con su coste;
+  - la clave no sale nunca en mensajes, eventos ni errores.
+- 🧪 **Lo pruebas tú:** no; pruebas automáticas con una IA falsa, que comprueban que en cada bloqueo hay **cero llamadas**.
+- 📁 **Archivos:** `server/src/server/ai/gateway.py`, `ai/llm_client.py`, `ai/errors.py`, `config.py`, `server/.env.example`, `server/pyproject.toml`, `server/tests/`.
+- ☑️ **Hecho:** [x] (pruebas automáticas, 2026-12-26)
 
-    ➜ Los tres textos siguen ahí.
-- 📁 **Archivos:** `web/src/context/` (nueva), `web/src/api/`, `App.vue`, pruebas.
-- ☑️ **Hecho:** [x] (punto de control en «funciona bien», 2026-12-24)
+### Tramo 3: lo que ves tú
 
-### Tramo 3: configuración y documentos
+### Paso 5: la IA en la franja de abajo 🧪
 
-### Paso 4: `config.json` 🧪
+**Qué pasa:** en la franja de abajo ves siempre el gasto del mes y apagas o enciendes la IA con un clic (dibujo B de la decisión 1).
 
-**Qué pasa:** al arrancar, si no existe, el servidor crea `config.json` en la carpeta de datos con valores iniciales. Si ya existe, no lo cambia.
+- **Reglas:** si no se puede guardar el cambio, lo dice. Encender: el botón no cambia. Apagar: queda apagada hasta reiniciar; se maneja también con teclado; a 480 px no se corta ni se desborda.
+- 🧪 **Lo pruebas tú:** con la app abierta desde `ready-room`.
+    1. Mira el gasto en la franja de abajo, también con la ventana estrecha.
+    2. Apaga la IA.
+    3. Para la app, arráncala y vuelve a mirar.
+    4. Enciéndela.
 
-```json
-{ "sensitive_terms": [], "ai_enabled": true, "cost_warning_eur": 5, "cost_limit_eur": 10 }
-```
+    ➜ El gasto es 0,00 €, la IA sigue apagada tras reiniciar y vuelve a encenderse. Si la franja no te convence, se cambia a la opción A.
+- 📁 **Archivos:** `server/src/server/app.py` (`GET /api/gasto` y el interruptor), `web/src/ai/`, `web/src/layout/AppBottomBar.vue`, pruebas.
+- ☑️ **Hecho:** [x] (2026-12-27)
 
-- **Reglas:** si el fichero está mal escrito, el servidor no arranca y dice qué falla, sin mostrar tus términos sensibles.
-- 🧪 **Lo pruebas tú:**
-    1. Arranca la app y abre `config.json` con el Bloc de notas.
-    2. Añade un término entre comillas y reinicia.
+### Paso 6: documentos al día
 
-    ➜ La app arranca y tu término sigue ahí.
-- 📁 **Archivos:** `server/src/server/`, `server/tests/`.
-- ☑️ **Hecho:** [x] (punto de control en «funciona bien», 2026-12-24)
+**Qué pasa:** `ARCHITECTURE.md`, `SPEC.md`, ADR-003, `ROADMAP.md` y `BACKLOG.md` recogen lo construido. `BACKLOG.md` pasa a los números de incidencia de este repositorio.
 
-### Paso 5: documentos al día
-
-**Qué pasa:** `SPEC.md`, `ARCHITECTURE.md` (rutas nuevas) y `BRAND.md` (título desplegable), con su fecha y `Sustituye a:`; `BACKLOG.md` y `ROADMAP.md` con el estado. Van en el commit de este tramo.
-
-- 🧪 **Lo pruebas tú:** lo revisas en la PR.
-- 📁 **Archivos:** `docs/`.
-- ☑️ **Hecho:** [x] (2026-12-24; lo revisa Vanesa en la PR)
+- 🧪 **Lo pruebas tú:** los lees en la PR.
+- ☑️ **Hecho:** [x] (2026-12-27)
 
 ## 3️⃣ Más información y cosas a tener en cuenta
 
-Debajo: suposiciones, criterios, documentos de revisión, riesgos y registro.
-
 ### Suposiciones que quiero que veas antes de aprobar
 
-1. La lista muestra las carpetas que tienen `guion.md`, con su nombre tal cual y en orden alfabético.
-2. Un nombre de carpeta solo admite letras sin tilde, números, guion y guion bajo, como hasta ahora. `soft skills`, con espacio, no saldría.
-3. Cambiar de guion recarga la página con la nueva dirección: así no quedan restos del anterior (búsqueda, lectura en voz alta, deshacer).
-4. **Hay pruebas existentes que esperan `demo` por defecto** (`web/src/App.test.ts`). La regla cambia, así que aprobar el plan incluye actualizarlas.
-5. Los tres textos son texto simple, sin formato. No tienen copias fechadas, que son solo del guion.
-6. Dos pestañas del navegador con el mismo texto se protegen como el guion: la antigua no pisa a la nueva.
-7. La configuración se edita en el fichero; la incidencia no pide pantalla.
-8. Los guiones siguen siendo «entrevistas» por dentro (`?entrevista=`): no se renombra nada.
+1. **1 dólar se cuenta como 1 euro.** Anthropic cobra en dólares y tus límites están en euros. Mientras el euro valga más que el dólar, la app cuenta un poco de más. Los impuestos no se incluyen.
+2. **`config.json` se leerá antes de cada envío.** Hoy solo se lee al arrancar: si añadieras un término y no reiniciaras, no te protegería. Cambia lo escrito en `ARCHITECTURE.md`, sección 4. Si el fichero está mal, no se envía nada.
+3. **El interruptor se guarda en `eventos.jsonl`,** porque el servidor nunca reescribe tu `config.json`. Si ahí pones `ai_enabled: false`, la IA queda apagada y el botón no puede encenderla.
+4. **Los precios van en el código,** con su fecha. Un modelo sin precio conocido se rechaza, porque no se podría controlar su gasto.
+5. **Si una llamada se corta a medias,** se anota el coste máximo posible: puede que se haya cobrado.
+6. **El tamaño se mide con el contador oficial de Anthropic,** que recibe el texto. Por eso va después del filtro de privacidad.
+7. **Si la IA rechaza contestar,** se muestra el motivo. No se pasa a otro modelo de repuesto, para que el coste sea predecible.
+8. **El límite de la app no sustituye al de Anthropic.** Pon también un límite de gasto en su consola.
+9. **Parte de H4 se adelanta:** el registro de eventos se crea aquí y H4 lo reutiliza.
 
 ### Criterios de aceptación y cómo se comprueba cada uno
 
 | Criterio | Cómo se comprueba | Hecho |
 |---|---|---|
-| Cambiar de guion desde el título (nuevo) | Pruebas de servidor (lista) y de interfaz (abrir, elegir, guardar antes, fallo al guardar, teclado). Punto de control del paso 1 | [ ] |
-| Pegar texto en Contexto, CV y Oferta (#10, punto 1) | Prueba de interfaz y punto de control del paso 3 | [ ] |
-| Los textos sobreviven al reinicio (#10, punto 2) | Prueba de servidor con una aplicación nueva sobre la misma carpeta; punto de control del paso 3 | [ ] |
-| `config.json` con sus tres partes (#10, punto 3) | Pruebas de servidor: se crea, no se pisa y se rechaza si es inválido. Punto de control del paso 4 | [ ] |
+| A3: con término sensible, IA apagada o techo alcanzado, no se llama y se dice el motivo | Prueba de servidor por cada caso, con cero llamadas a la IA falsa | [x] |
+| A7: 409 con los términos y las piezas | Prueba de la respuesta de error en una ruta solo de prueba: la ruta real llega con H12 | [x] |
+| A8: aviso a 5 € y bloqueo a 10 € | Pruebas con gastos de 4,99, 5, 9,99 y 10 €, y con cambio de mes | [x] |
+| Se registran `ai_call`, `privacy_block` y `kill_switch` | Pruebas de servidor sobre `eventos.jsonl`, sin textos ni términos dentro | [x] |
+| Apagar y encender desde la app | Pruebas de interfaz y punto de control del paso 5 | [x] |
 
 ### Documentos de revisión de la historia
 
 | Documento | Ruta | Estado |
 |---|---|---|
-| Revisión crítica | `docs/review/h9-revision-critica.md` | hecha: 4 problemas, 3 resueltos y 1 aplazado al backlog |
-| Revisión de código (informe de `review-code`) | `docs/review/h9-revision-codigo.md` y `h9-revision-codigo-tramo-3.md` | hecha: 6 y 5 hallazgos, todos arreglados |
-| Revisión manual | `docs/review/h9-revision-manual.md` | hecha: 8 de 8 bien; la 8, opcional, sin hacer |
+| Revisión crítica | `docs/review/h10-revision-critica.md` | hecha (2026-12-27) |
+| Revisión de código (informe de `review-code`) | `docs/review/h10-revision-codigo.md`, `-tramos-1-2.md` y `-final.md` | hecha (2026-12-27) |
+| Revisión manual | `docs/review/h10-revision-manual.md` | hecha (2026-12-28) |
 
-> La historia guarda datos personales, así que la revisión de código es obligatoria.
+> Toca privacidad, dinero y una llamada externa: la revisión de código es obligatoria, y propongo hacerla antes del commit del tramo 2.
 
 ### Qué podría hacerlo más grande de lo que parece
 
-- **Estimación:** el backlog dice 2 h y no cuenta el cambio de guion. H8 también decía 2 h y fueron 11,5.
-- **Tamaño de la PR:** seguramente pase de las 400 líneas recomendadas. Si ocurre, propongo una PR para el tramo 1 y otra para los tramos 2 y 3.
-- **Guardar antes de cambiar:** es la parte delicada, porque un fallo ahí perdería texto (P5, `CONSTITUTION.md`).
+- **Estimación:** el backlog dice 4 h, pero H8 y H9 pasaron de lo previsto, y aquí se suma el registro de eventos que era de H4.
+- **Tamaño de la PR:** puede pasar de 400 líneas. Si ocurre, propongo una PR para los tramos 1 y 2 y otra para el 3.
+- **La primera llamada real:** no hace falta para cerrar H10. Si quieres comprobar la clave, una llamada mínima a Haiku cuesta menos de 0,01 €; la lanzarías tú.
 
 ### Registro
 
-- 2026-12-24 · Vanesa prueba los últimos arreglos («todo bien») y aprueba el commit.
-- 2026-12-24 · Revisión crítica y revisión de código del tramo 3: 7 problemas distintos. Vanesa aprueba arreglar 6 y dejar en el backlog el falso «cambió en otra pestaña». Informe final y horas, hechos.
-- 2026-12-24 · Paso 5 hecho: `SPEC.md` (Flujos 7 y 8, pantallas e inventario), `ARCHITECTURE.md` (contrato, `config.json` y carpetas), `BRAND.md` (excepción de los iconos, título y pestañas), `BACKLOG.md`, `ROADMAP.md` y `README.md`, que aún decía que la app solo lee `guion.md`.
-- 2026-12-24 · Punto de control del paso 4: «funciona bien».
-- 2026-12-24 · Paso 4 construido, pendiente de tu punto de control: el servidor crea `config.json` si no existe, nunca lo reescribe y no arranca si está mal, sin mostrar los términos (`app_config.py`). Un ajuste con el nombre mal escrito también se rechaza, para que un término sensible no quede ignorado sin avisar; si falta un ajuste, vale el inicial.
-- 2026-12-24 · Vanesa pide adelantar el README visual (previsto en H13). Propuesta: rama y PR propias.
-- 2026-12-24 · Tramo 2 publicado: commit `dbef636`, CI en verde.
-- 2026-12-24 · Vanesa prueba los arreglos de la revisión (4 pruebas): «todo está bien». La guía de revisión manual queda rellena con esas 4 y los dos puntos de control. Aprueba el commit del tramo 2.
-- 2026-12-24 · Revisión de código de los tramos 1 y 2 por un agente nuevo: 0 graves, 2 medios y 4 leves. Vanesa aprueba arreglarlos. Declarados `@tiptap/extension-bold` y `@tiptap/extension-italic` 3.35.2, que ya estaban instalados. El límite del guion vacío anotado en el paso 3 ya no existe.
-- 2026-12-24 · Punto de control del paso 3: «funciona bien». Pedido por Vanesa: Resaltar, Enlazar y Borrar pieza pasan a ser iconos para que la barra ocupe menos. El nombre sale al pasar el ratón y lo lee el lector de pantalla. `BRAND.md` pide texto junto a los iconos: la excepción se anota en el paso 5.
-- 2026-12-24 · Paso 3 construido, pendiente de tu punto de control: botón «Contexto» en la barra y pestañas Contexto, CV y Oferta encima del guion, que sigue abierto debajo y no pierde ni su posición ni lo que esté sin guardar. Si un texto no se puede guardar, el aviso se ve también desde el guion; cambiar de guion o cerrar la página tiene en cuenta los cuatro textos. 11 pruebas nuevas. Probado en un navegador real con datos inventados, a 1100 y 480 px, parando y arrancando el servidor. Límite: el botón no sale si el guion está vacío, porque ahí no hay barra.
-- 2026-12-24 · Paso 2 hecho: `GET` y `PUT /api/entrevistas/:id/{contexto,cv,oferta}` (`context_store.py`). La escritura segura del guion es ahora una función común. El `GET` no está en `ARCHITECTURE.md`: se añade en el paso 5. 12 pruebas nuevas.
-- 2026-12-24 · Tramo 1 publicado: commit `2311ba5`, PR #33 en borrador. Vanesa decide seguir en la misma PR aunque pase de 400 líneas.
-- 2026-12-24 · Pedido por Vanesa: el código se queda como se escribe. Los `==` de un texto normal se guardan como `\=\=` y ya no se abren como resaltado (`web/src/editor/literalEquals.ts`). Solo se enlaza solo lo que empieza por `http://`, `https://` o `www.` y los correos, no `main.py` ni `s.id`. Los 13 enlaces automáticos que ya estaban guardados se quitaron de `backend`, con copia previa. Pruebas nuevas en `markdownRoundTrip.test.ts`.
-- 2026-12-24 · Fallo encontrado por Vanesa: al escribir `__init__.py` el editor quitaba los `__` y lo ponía en negrita. Ahora solo `**` y `*` dan formato al escribir o pegar; los guiones bajos se quedan como texto. 4 pruebas nuevas.
-- 2026-12-24 · Fallo encontrado por Vanesa, anterior a H9 (H7): cada vez que se abría y guardaba un resaltado que no fuera azul se multiplicaban las `\` y se rompían los enlaces y formatos de dentro. Además, un resaltado azul con un `=` dentro se perdía al reabrir. Arreglado en `web/src/editor/` (`htmlMarks.ts`, `editorExtensions.ts`), con 5 pruebas nuevas.
-- 2026-12-24 · Ajuste del menú del título pedido por Vanesa: separación entre opciones y un solo resaltado (antes se pintaban a la vez la del teclado y la del ratón). 1 prueba nueva.
-- 2026-12-24 · Punto de control del paso 1: «funciona bien». Tramo 1 listo para commit.
-- 2026-12-24 · Paso 1 hecho: `GET /api/entrevistas` lista los guiones; el título los despliega (clic, ↑/↓, Enter, Esc, clic fuera); antes de cambiar guarda lo pendiente y, si no puede, no cambia y lo dice; sin `?entrevista=` abre el último o el primero de la lista. Pruebas nuevas: 5 de servidor y 12 de interfaz. Las pruebas que ya había no cambian lo que comprueban: `testSetup.ts` pone `demo` como último guion abierto y una prueba de `App.test.ts` cambia de nombre. Probado también en un navegador real con datos inventados, a 1100 y 480 px. La lista se pide al abrirla, así que no hace falta recargar para ver una carpeta nueva.
-- 2026-12-24 · Visto de paso, sin tocar: a 480 px la barra de abajo (`FLOTA ESTELAR / LCARS`) sobresale 10 px. Ya estaba así.
-- 2026-12-24 · Plan aprobado: decisiones 1 A, 2 A y 3 A.
-- 2026-12-23 · PR #32 (H8) fusionada. Rama `historia/h9-contexto-y-configuracion` creada desde `main` (`bd05575`), con los cambios de `CLAUDE.md` y `README.md` sin commit. Plan escrito, pendiente de aprobación.
+- 2026-12-25 · Rama `historia/h10-puerta-ia` creada desde `main` (`afd6a4f`). Plan escrito, pendiente de aprobación.
+- 2026-12-26 · Decisión 1: B, a prueba. Paso 5 adaptado.
+- 2026-12-26 · Decisiones 2 (B), 3 (A) y 4 (A, con Haiku 5.5 en `low` para probar). Plan aprobado; empieza el tramo 1.
+- 2026-12-26 · Tramo 1 (pasos 1 a 3) construido, `check` en verde, sin commit. `script_store.py` gana `split_pieces`, para decir en qué pieza está cada término. El mes del gasto se cuenta en hora UTC.
+- 2026-12-26 · Revisión de código del tramo 1: 6 hallazgos resueltos (el 4, con un límite conocido). Además, `Banco Azul` para también `banco-azul` y `banco_azul`, y se miran las direcciones web codificadas (Vanesa).
+- 2026-12-26 · Tramo 2 (paso 4) construido, sin commit: habrá un solo commit en la PR (Vanesa). Fichero no previsto: `ai_errors.py`, que convierte cada bloqueo en su respuesta HTTP. Si la llamada se corta o tarda demasiado no se reintenta, porque puede que ya se haya cobrado. Límite de salida: 8.000 tokens para el análisis y 4.000 para las preguntas.
+- 2026-12-26 · `server/` ordenado en `interviews/`, `events/` y `ai/`, con las pruebas igual (Vanesa). Solo se mueven ficheros y rutas; el candado pasa a `file_lock.py`. En las pruebas antiguas solo cambian importaciones y una ruta.
+- 2026-12-26 · Revisión de código de los tramos 1 y 2: 7 hallazgos resueltos (el 2 y el 7, con un límite conocido).
+- 2026-12-26 · Paso 5 construido (`GET /api/gasto`, `PUT /api/ia` y la franja), sin commit. Falta la prueba de Vanesa. Medido a 480, 760, 761, 1000 y 1400 px, sin desbordar; por debajo de 760 px la franja quita sus adornos y el rótulo.
+- 2026-12-27 · Vanesa prueba el paso 5: bien, se queda la franja. Paso 6 hecho: documentos al día y `BACKLOG.md` con las incidencias de este repositorio.
+- 2026-12-27 · Revisión crítica y revisión de código final (4 hallazgos). Seis cambios aprobados por Vanesa: términos con signos, motivo en pantalla (dos casos), filtro en las instrucciones, coste reservado antes de llamar (`ai_call_started`) y evento `cost_block` al parar por el tope. Queda como límite conocido el tiempo máximo si la respuesta llega a trozos.
+- 2026-12-28 · Revisión manual de Vanesa: 5 de 5 bien. `npm run dev` espera al servidor antes de abrir la interfaz (Vanesa). Informe final en `docs/review/h10-informe-final.md`.

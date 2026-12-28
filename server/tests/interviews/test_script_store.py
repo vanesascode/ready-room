@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from server.script_store import (
+from server.interviews.script_store import (
     SCRIPT_FILE,
     UNTITLED,
     InterviewNotFound,
@@ -210,7 +210,7 @@ def test_headings_with_a_letter_before_the_number_are_not_pieces() -> None:
 
 
 SHARED_HEADING_CASES = json.loads(
-    (Path(__file__).parents[2] / "shared" / "piece-heading-cases.json").read_text(
+    (Path(__file__).parents[3] / "shared" / "piece-heading-cases.json").read_text(
         encoding="utf-8"
     )
 )

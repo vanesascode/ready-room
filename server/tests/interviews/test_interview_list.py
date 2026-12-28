@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from server.app import create_app
-from server.script_store import SCRIPT_FILE
+from server.interviews.script_store import SCRIPT_FILE
 
 
 def make_interview(data_dir: Path, name: str) -> None:

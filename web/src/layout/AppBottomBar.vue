@@ -19,6 +19,7 @@ defineExpose({ focusShip: () => takeoffButton.value?.focus() });
       <div class="b1" aria-hidden="true" />
       <div class="b2" aria-hidden="true" />
       <span class="txt" aria-hidden="true">FLOTA ESTELAR / LCARS</span>
+      <slot />
       <button
         v-if="canTakeOff"
         ref="takeoffButton"

@@ -32,6 +32,12 @@ Cálculo de coste `[Propuesta]`: un guion de 160 KB son unos 40 000 a 55 000 tok
 - **Coste unitario objetivo** `[Propuesta]`, pendiente de tu aprobación (después se anota en el brief §5 con una fila en su registro): análisis completo ≤ 0,15 $; generación de preguntas ≤ 0,02 $. Con un uso de hasta 30 análisis y 20 simulacros al mes, el gasto queda en unos 5 $ `[Supuesto]` de uso).
 - **Sin cascada por confianza:** el volumen es de decenas de llamadas al mes y la tolerancia a errores del análisis es baja; la complejidad no se paga.
 
+## Actualización del 2026-12-26 (Vanesa, H10)
+
+- **Modelo previsto para el trabajo real:** `claude-sonnet-5-6`, que sustituye a `claude-sonnet-5-5` como candidato, al mismo precio (2 $ / 10 $).
+- **Mientras se construye y se prueba:** `claude-haiku-5-5` con esfuerzo `low` en las dos tareas, por ser el más barato. Está en `server/src/server/ai/llm_client.py`, con un comentario que lo recuerda.
+- **Sin cambios:** la elección final espera a la evaluación. Los precios de los dos modelos se comprobaron en la documentación oficial.
+
 ## Consecuencias
 
 - Positivas: coste muy por debajo del techo; si Haiku cumple, casi gratis.

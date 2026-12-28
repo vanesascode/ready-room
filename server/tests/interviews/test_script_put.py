@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import script_store
 from server.app import create_app
-from server.script_store import SCRIPT_FILE
+from server.interviews import script_store
+from server.interviews.script_store import SCRIPT_FILE
 
 PATH = "/api/entrevistas/demo/guion"
 

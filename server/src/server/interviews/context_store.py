@@ -2,10 +2,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from server.script_store import (
+from server.file_lock import lock_for
+from server.interviews.script_store import (
     decode_text,
     locate,
-    lock_for,
     read_bytes,
     replace_text,
     revision_of,

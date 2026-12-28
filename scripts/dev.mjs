@@ -1,26 +1,19 @@
 import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
+import serverAddress from "../server-address.json" with { type: "json" };
+
 const root = fileURLToPath(new URL("..", import.meta.url));
+const healthUrl = `http://${serverAddress.apiHost}:${serverAddress.apiPort}/api/health`;
 
 let stopping = false;
 let interrupted = false;
 let failureCode = 0;
 
-const processes = [
-  {
-    name: "server",
-    command: "uv",
-    args: ["run", "server"],
-    cwd: `${root}server`,
-  },
-  {
-    name: "web",
-    command: process.execPath,
-    args: ["node_modules/vite/bin/vite.js"],
-    cwd: `${root}web`,
-  },
-].map(({ name, command, args, cwd }) => {
+const processes = [];
+
+function start({ name, command, args, cwd }) {
   const child = spawn(command, args, { cwd, stdio: "inherit" });
   child.on("error", (error) => {
     if (stopping) return;
@@ -36,8 +29,19 @@ const processes = [
     console.error(`[dev] ${name} stopped (code ${code}); stopping the rest.`);
     stopAll();
   });
-  return child;
-});
+  processes.push(child);
+}
+
+async function serverIsUp() {
+  try {
+    const response = await fetch(healthUrl, {
+      signal: AbortSignal.timeout(1000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 
 function stopAll() {
   if (stopping) return;
@@ -63,3 +67,21 @@ function onSignal() {
 
 process.on("SIGINT", onSignal);
 process.on("SIGTERM", onSignal);
+
+start({
+  name: "server",
+  command: "uv",
+  args: ["run", "server"],
+  cwd: `${root}server`,
+});
+
+while (!stopping && !(await serverIsUp())) await sleep(200);
+
+if (!stopping) {
+  start({
+    name: "web",
+    command: process.execPath,
+    args: ["node_modules/vite/bin/vite.js"],
+    cwd: `${root}web`,
+  });
+}
