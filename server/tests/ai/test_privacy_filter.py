@@ -149,6 +149,10 @@ def test_a_confirmation_is_only_valid_for_the_terms_already_seen() -> None:
     [
         "(https://example.com/a_(b))",
         "(https://example.com/a_(b_(c)))",
+        "(https://example.com/a_(b_(c_(d))))",
+        "(https://example.com/" + "(" * 20 + "a" + ")" * 21,
+        "%28%237%29",
+        "%28https://example.com/a_(b)%29",
         "(https://example.com/a\\)b)",
         "(https://example.com/a%29b)",
         "(<https://example.com/a)b>)",

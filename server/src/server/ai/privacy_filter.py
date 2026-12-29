@@ -12,7 +12,15 @@ from server.interviews.script_store import Piece, split_pieces
 SourceName = Literal["guion", "instrucciones"] | ContextName
 
 _URL_CHAR = r"[^()\\\s]|\\."
-_IN_PARENTHESES = rf"\((?:{_URL_CHAR}|\((?:{_URL_CHAR})*+\))*+\)"
+_MAX_NESTED_PARENTHESES = 32
+
+
+def _in_parentheses(depth: int) -> str:
+    inside = _URL_CHAR if depth == 1 else rf"{_URL_CHAR}|{_in_parentheses(depth - 1)}"
+    return rf"\((?:{inside})*+\)"
+
+
+_IN_PARENTHESES = _in_parentheses(_MAX_NESTED_PARENTHESES)
 _LINK_URL = rf"(?:<[^<>\n]*>|(?:{_URL_CHAR}|{_IN_PARENTHESES})*+)"
 _LINK_TITLE = r"""(?:"(?:[^"\\]|\\.)*+"|'(?:[^'\\]|\\.)*+')"""
 _LINK = re.compile(
@@ -75,15 +83,22 @@ def _fold(text: str) -> str:
     return _SPACES.sub(" ", visible).strip()
 
 
-def _readings(text: str) -> list[str]:
-    decoded = unquote(text)
-    plain = _QUOTE_MARKS.sub("", unquote(_LINK.sub(r"\1", text)))
+def _without_format(without_links: str) -> list[str]:
+    plain = _QUOTE_MARKS.sub("", without_links)
     plain = _TAG.sub("", _BLOCK_TAG.sub(" ", plain))
-    without_format = [
+    return [
         html.unescape(marks.sub(lambda match: match.group(1) or "", plain))
         for marks in (_ESCAPE, _ESCAPE_OR_MARK, _ESCAPE_OR_MARK_OR_UNDERSCORE)
     ]
-    return [_fold(reading) for reading in (text, decoded, *without_format)]
+
+
+def _readings(text: str) -> list[str]:
+    decoded = unquote(text)
+    without_links = {unquote(_LINK.sub(r"\1", text)), _LINK.sub(r"\1", decoded)}
+    readings = [text, decoded]
+    for reading in without_links:
+        readings += _without_format(reading)
+    return [_fold(reading) for reading in readings]
 
 
 def _term_pattern(term: str) -> re.Pattern[str]:

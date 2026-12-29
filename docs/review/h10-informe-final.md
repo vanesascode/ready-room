@@ -13,13 +13,13 @@
 
 | Comprobación | Resultado |
 |---|---|
-| Tests | Pasan: 304 de servidor (1 omitida), 394 de interfaz y 19 de `scripts/` |
+| Tests | Pasan: 308 de servidor (1 omitida), 394 de interfaz y 19 de `scripts/` |
 | Lint, formato y tipos | `ruff`, `pyright`, ESLint y Prettier pasan |
 | Build | Pasa |
 | Comprobación manual (la mía) | La franja y los avisos en un navegador, con datos inventados, de 480 a 1400 px. El arranque nuevo, en una copia aparte con el servidor real y una interfaz simulada |
 | Revisión crítica | [`h10-revision-critica.md`](h10-revision-critica.md): 3 problemas, 2 resueltos y 1 aceptado como límite conocido |
 | Revisión de código | [`h10-revision-codigo.md`](h10-revision-codigo.md), [`-tramos-1-2`](h10-revision-codigo-tramos-1-2.md) y [`-final`](h10-revision-codigo-final.md): 17 hallazgos, resueltos; tres de ellos dejan un límite conocido |
-| Revisión de CodeRabbit en la PR #10 | 10 avisos: 5 arreglados (2026-12-28) y 5 descartados con motivo, abajo |
+| Revisión de CodeRabbit en la PR #10 | 12 avisos en dos tandas: 7 arreglados (2026-12-28 y 2026-12-29) y 5 descartados con motivo, abajo |
 | Revisión manual de la persona | [`h10-revision-manual.md`](h10-revision-manual.md): 5 de 5 bien (2026-12-28) |
 
 Criterios cubiertos: A3, A7 y A8. El aviso de A7 con los términos y las piezas se comprueba en la respuesta del servidor; en pantalla llega con H12.
@@ -45,6 +45,7 @@ Horas reales: unas 11 h del 26 al 28 de diciembre, según `node scripts/hours.mj
 ## Avisos de CodeRabbit
 
 - **Arreglados:** enlaces con paréntesis en la dirección o en el título, que podían esconder un término; repetir el filtro de privacidad justo antes de enviar; dos cambios del interruptor a la vez; aviso antiguo que seguía en pantalla; y mes del gasto siempre en hora UTC.
+- **Arreglados en la segunda tanda (2026-12-29):** un término cortado por un enlace con los paréntesis codificados (`%28`), que había dejado de detectarse con el primer arreglo, o con más de dos niveles de paréntesis en la dirección; ahora se admiten hasta 32.
 - **Descartados:**
   - margen al contar tokens: con un texto de casi 100.000 tokens, el tope podría pasarse unos céntimos;
   - respuesta atrasada en la interfaz: exige pulsar dos veces «IA sin datos», y se corrige al recargar;
