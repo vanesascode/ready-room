@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 
+import AiStrip from "./ai/AiStrip.vue";
+import { useAi } from "./ai/useAi";
 import { useScript } from "./api/useScript";
 import ContextButton from "./context/ContextButton.vue";
 import ContextNotices from "./context/ContextNotices.vue";
@@ -123,6 +125,8 @@ const {
   activeId,
   goToPiece,
 });
+
+const { aiStatus, aiProblem, retryAi, toggleAi } = useAi(notice);
 
 const {
   interviews,
@@ -396,5 +400,12 @@ function onEdited() {
     ref="bottomBar"
     :can-take-off="scriptState === 'ready'"
     @takeoff="setInterviewing(true)"
-  />
+  >
+    <AiStrip
+      :status="aiStatus"
+      :problem="aiProblem"
+      @toggle="toggleAi"
+      @retry="retryAi"
+    />
+  </AppBottomBar>
 </template>

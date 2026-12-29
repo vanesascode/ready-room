@@ -33,6 +33,8 @@ El guion, el CV, la oferta y la configuración **no van en el repo**: viven en u
    DATA_DIR=C:\ruta\a\tu\carpeta-de-datos
    ```
 
+3. Opcional, para la IA: pon tu clave de Anthropic en `ANTHROPIC_API_KEY`, en el mismo fichero. Sin ella, la app funciona igual y la IA no se llama. Pon también un límite de gasto en la consola de Anthropic.
+
 `server/.env` está en `.gitignore`: no se sube. Una variable de entorno `DATA_DIR` del sistema, si existe, gana sobre el fichero.
 
 **Cómo se organiza dentro:** una carpeta por entrevista, y en cada una su guion en un fichero llamado exactamente `guion.md`.
@@ -49,16 +51,18 @@ carpeta-de-datos\
 - El nombre de la carpeta es el nombre de la entrevista: letras, números, guiones y guion bajo, sin espacios.
 - Una pieza del guion es un título `## 7 Título`: un número entero que no se repite, y después el título.
 
-**`config.json`:** los ajustes de la futura IA. La app lo crea la primera vez que arranca y después solo lo lee; se cambia con un editor de texto y se reinicia la app.
+**`config.json`:** los ajustes de la IA. La app lo crea la primera vez que arranca y después solo lo lee; se cambia con un editor de texto. Se vuelve a leer antes de cada envío, así que no hace falta reiniciar.
 
 | Ajuste | Qué es | Valor inicial |
 |---|---|---|
-| `sensitive_terms` | Palabras que nunca deben enviarse a la IA, entre comillas y separadas por comas | `[]` |
-| `ai_enabled` | IA encendida (`true`) o apagada (`false`) | `true` |
+| `sensitive_terms` | Palabras que nunca deben enviarse a la IA, entre comillas y separadas por comas. Vacía, no se envía nada | `[]` |
+| `ai_enabled` | IA permitida (`true`) o apagada (`false`). Con `false`, el botón de la app no puede encenderla | `true` |
 | `cost_warning_eur` | Euros al mes a los que avisa | `5` |
 | `cost_limit_eur` | Euros al mes a los que se bloquea | `10` |
 
-La IA aún no está construida: hoy estos ajustes se guardan, pero no se usan. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras.
+El gasto del mes y el botón para apagar o encender la IA están en la franja de abajo. El análisis y el simulacro, que son los que la usan, aún no están construidos: hoy la app no hace ninguna llamada. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras; si el error aparece con la app abierta, no se envía nada y la franja pone «IA sin datos»: púlsalo para ver qué falla y en qué línea.
+
+**`eventos.jsonl`:** lo escribe la app, con un evento en cada línea (por ejemplo, el coste de cada llamada). No lo edites: si una línea se estropea, la IA se para hasta que la corrijas, porque sin ella no se puede saber cuánto llevas gastado.
 
 ## Arrancar
 

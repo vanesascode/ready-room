@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from server.config import Settings
-from server.script_store import SCRIPT_FILE, read_script
+from server.interviews.script_store import SCRIPT_FILE, read_script
 from server.seed_example import EXAMPLE_ID, EXAMPLE_SCRIPT, main, seed_example
 
 

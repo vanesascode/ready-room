@@ -4,11 +4,12 @@ import hashlib
 import os
 import re
 import tempfile
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+
+from server.file_lock import lock_for
 
 SCRIPT_FILE = "guion.md"
 UNTITLED = "Sin título"
@@ -73,8 +74,8 @@ def _closes_code_block(fence: re.Match[str], opening: str) -> bool:
     return marker[0] == opening[0] and len(marker) >= len(opening) and not info.strip()
 
 
-def derive_pieces(markdown: str) -> list[Piece]:
-    pieces: list[Piece] = []
+def split_pieces(markdown: str) -> list[tuple[Piece | None, str]]:
+    sections: list[tuple[Piece | None, list[str]]] = [(None, [])]
     opening: str | None = None
     for line in markdown.split("\n"):
         fence = _FENCE.fullmatch(line)
@@ -90,8 +91,13 @@ def derive_pieces(markdown: str) -> list[Piece]:
                 title = _ESCAPE.sub(r"\1", title)
                 for entity, char in _ENTITIES:
                     title = title.replace(entity, char)
-                pieces.append(Piece(heading.group(1), title or UNTITLED))
-    return pieces
+                sections.append((Piece(heading.group(1), title or UNTITLED), []))
+        sections[-1][1].append(line)
+    return [(piece, "\n".join(lines)) for piece, lines in sections]
+
+
+def derive_pieces(markdown: str) -> list[Piece]:
+    return [piece for piece, _ in split_pieces(markdown) if piece is not None]
 
 
 def revision_of(content: bytes) -> str:
@@ -160,15 +166,6 @@ def read_script(data_dir: Path, interview_id: str) -> Script:
     with lock_for(path):
         content = read_bytes(path)
     return _build_script(content)
-
-
-_locks: dict[Path, threading.Lock] = {}
-_locks_guard = threading.Lock()
-
-
-def lock_for(path: Path) -> threading.Lock:
-    with _locks_guard:
-        return _locks.setdefault(path, threading.Lock())
 
 
 def _backup_time(name: str) -> datetime | None:

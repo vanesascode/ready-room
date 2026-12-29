@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from server import script_store
-from server.script_store import (
+from server.interviews import script_store
+from server.interviews.script_store import (
     BACKUP_FOLDER,
     MAX_BACKUPS,
     SCRIPT_FILE,

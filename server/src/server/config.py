@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -22,8 +22,9 @@ class Settings(BaseSettings):
     )
 
     data_dir: Path | None = None
+    anthropic_api_key: SecretStr | None = None
 
-    @field_validator("data_dir", mode="before")
+    @field_validator("data_dir", "anthropic_api_key", mode="before")
     @classmethod
     def blank_is_missing(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
@@ -47,3 +48,7 @@ def load_data_dir() -> Path:
     if not data_dir.is_dir():
         raise ConfigError(f"DATA_DIR points to a file, not a folder: {data_dir}")
     return data_dir
+
+
+def load_api_key() -> SecretStr | None:
+    return Settings().anthropic_api_key

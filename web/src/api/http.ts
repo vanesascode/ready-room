@@ -3,15 +3,31 @@ import { SaveConflict } from "./save";
 const SAVE_TIMEOUT_MS = 5000;
 
 export class HttpError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly code = "",
+    readonly detail = "",
+  ) {
     super(`HTTP ${status}`);
   }
+}
+
+async function httpError(response: Response): Promise<HttpError> {
+  try {
+    const { code, detail } = (await response.json()) as Record<string, unknown>;
+    if (typeof code === "string" && typeof detail === "string") {
+      return new HttpError(response.status, code, detail);
+    }
+  } catch {
+    return new HttpError(response.status);
+  }
+  return new HttpError(response.status);
 }
 
 export async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
   if (!response.ok) {
-    throw new HttpError(response.status);
+    throw await httpError(response);
   }
   return (await response.json()) as T;
 }
@@ -27,7 +43,7 @@ export async function putJson<T>(url: string, body: unknown): Promise<T> {
     throw new SaveConflict();
   }
   if (!response.ok) {
-    throw new HttpError(response.status);
+    throw await httpError(response);
   }
   return (await response.json()) as T;
 }

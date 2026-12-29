@@ -5,12 +5,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
+from server.ai.errors import add_ai_error_handlers
+from server.ai.gateway import AiGateway, AiStatus
+from server.ai.llm_client import AnthropicClient
+from server.ai.switch import AiSwitch
 from server.app_config import load_app_config
-from server.config import load_data_dir
-from server.context_store import ContextName, read_context, save_context
-from server.script_store import (
+from server.config import load_api_key, load_data_dir
+from server.interviews.context_store import ContextName, read_context, save_context
+from server.interviews.script_store import (
     DiskFull,
     InterviewNotFound,
     InvalidScriptText,
@@ -32,6 +36,10 @@ class SaveScriptRequest(BaseModel):
 class SaveContextRequest(BaseModel):
     revision: str
     text: str
+
+
+class AiSwitchRequest(BaseModel):
+    enabled: StrictBool
 
 
 @contextmanager
@@ -56,10 +64,26 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="Interview assistant")
     app.state.data_dir = data_dir if data_dir is not None else load_data_dir()
     app.state.config = load_app_config(app.state.data_dir)
+    api_key = load_api_key()
+    app.state.gateway = AiGateway(
+        app.state.data_dir,
+        AiSwitch(app.state.data_dir),
+        AnthropicClient(api_key) if api_key is not None else None,
+    )
+    add_ai_error_handlers(app)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/gasto")
+    def get_spend() -> AiStatus:
+        return app.state.gateway.status()
+
+    @app.put("/api/ia")
+    def put_ai_switch(body: AiSwitchRequest) -> AiStatus:
+        app.state.gateway.set_enabled(body.enabled)
+        return app.state.gateway.status()
 
     @app.get("/api/entrevistas")
     def get_interviews() -> dict[str, list[str]]:

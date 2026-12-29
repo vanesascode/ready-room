@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.app import create_app
-from server.script_store import SCRIPT_FILE
+from server.interviews.script_store import SCRIPT_FILE
 from server.seed_example import EXAMPLE_SCRIPT
 
 SCRIPT_PATH = "/api/entrevistas/ejemplo/guion"

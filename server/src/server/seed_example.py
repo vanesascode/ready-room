@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from server.config import ConfigError, load_data_dir
-from server.script_store import SCRIPT_FILE
+from server.interviews.script_store import SCRIPT_FILE
 
 EXAMPLE_ID = "ejemplo"
 EXAMPLE_SCRIPT = Path(__file__).parent / "example" / "example-script.md"
