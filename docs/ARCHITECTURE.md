@@ -81,7 +81,7 @@ Carpeta de datos fuera del repo, configurable con `DATA_DIR` `[Propuesta]`; nunc
 | `PUT /api/entrevistas/:id/{cv,oferta,contexto}` | Guarda el texto correspondiente. Lleva `revision`, y una antigua recibe 409, igual que el guion |
 | `POST /api/entrevistas/:id/analisis` | Pide un análisis completo |
 | `POST /api/entrevistas/:id/simulacros` | Crea un simulacro (10 preguntas) |
-| `POST /api/eventos` | Registra un evento (navegación, pregunta mostrada, "aquí está", veredicto, nota) |
+| `POST /api/eventos` | Registra un evento de la interfaz: `section_opened`, `question_shown`, `found_marked`, `save_failed` o `note` (el veredicto llega con H12). 204 si se guarda; 422 con cualquier otro, incluidos los de gasto e interruptor. Si un `save_failed` no llega, la interfaz lo reenvía cada 5 s mientras la página siga abierta; lleva la hora en la que llega |
 | `GET /api/gasto` | Gasto del mes, estado del techo y si la IA está encendida |
 | `PUT /api/ia` | Apaga o enciende la IA (`{"enabled": false}`); devuelve lo mismo que `GET /api/gasto`. 409 `ai_disabled_in_config` si está apagada en `config.json` |
 
@@ -157,7 +157,7 @@ Límites no negociables y kill-switch (brief §4):
 - Kill-switch: un botón **"Apagar IA"** (o `ai_enabled: false` en `config.json`, que manda sobre el botón) bloquea toda llamada a la IA. Se usa si se envía un dato interno, si hay texto perdido sin recuperar o si la IA afirma dos veces algo no respaldado. Lo activa Vanesa; se registra con un evento `kill_switch`.
 - Feedback rápido: atajo de teclado que añade una nota fechada de una línea a `eventos.jsonl` y a `notas-piloto.md`.
 
-Métrica principal (tiempo hasta llegar a la pieza): se calcula con los eventos `question_shown` y `found_marked` de la misma pregunta, separados por `section_opened` (A2).
+Métrica principal (tiempo hasta llegar a la pieza): se calcula con los eventos `question_shown` y `found_marked` de la misma pregunta, separados por `section_opened` (A2). El tiempo lo mide el navegador en milisegundos y va en `found_marked` (`elapsed_ms`), porque la fecha de los eventos no lleva decimales (decisión de Vanesa, 2026-12-28). Si una pregunta se marca dos veces, cuenta la primera. `npm run measure` da la media, el máximo y cuántas pasan de 2 s, con las centésimas hacia arriba para que 2,001 s no parezca 2,00 s.
 
 Techo de coste (brief §5): el servidor suma el coste real de cada `ai_call` y el coste máximo de cada `ai_call_started` que no llegó a terminar (por ejemplo, si se cerró la app a mitad). Al llegar a 5 € del mes muestra un aviso; al llegar a 10 € **bloquea** las llamadas hasta el mes siguiente o hasta que Vanesa suba el techo a propósito, y registra cada llamada parada con `cost_block`. El coste sale de los tokens que devuelve Anthropic por el precio escrito en `cost_guard.py`; 1 $ cuenta como 1 €, sin impuestos, y el mes va en hora UTC. Además, el límite de gasto se configura en la consola del proveedor (prerrequisito del brief).
 
@@ -214,7 +214,7 @@ No hay repo previo, así que no se hereda ningún patrón. Qué patrones usa el 
 ### Organización del servidor por módulos (decidido por Vanesa el 2026-12-26)
 
 - **Carpetas de `server/src/server`:** `interviews/` (guion, contexto, CV y oferta), `events/` (el registro `eventos.jsonl`) y `ai/` (la puerta de la IA: privacidad, gasto, interruptor y cliente de Anthropic). El análisis, las citas y el simulacro tendrán la suya al construirse.
-- **Sueltos en la raíz:** el arranque y las rutas (`main.py`, `app.py`), los ajustes (`config.py`, `app_config.py`), el guion de ejemplo y `file_lock.py`, el candado de ficheros que usan varios módulos.
+- **Sueltos en la raíz:** el arranque y las rutas (`main.py`, `app.py`), los ajustes (`config.py`, `app_config.py`), el guion de ejemplo y lo que usan varios módulos: `file_lock.py` (el candado de ficheros) e `interview_id.py` (qué nombres de carpeta valen).
 - **Las pruebas** de `server/tests` siguen las mismas carpetas; las generales quedan sueltas.
 
 ### Organización de la interfaz por funcionalidad (decidido por Vanesa el 2026-12-21)
@@ -224,7 +224,7 @@ No hay repo previo, así que no se hereda ningún patrón. Qué patrones usa el 
 **Por qué:** con todos los ficheros en una sola carpeta y un `App.vue` de 711 líneas que lo hacía casi todo, costaba saber dónde estaba cada cosa.
 
 **Cómo se aplica:**
-- **Carpetas:** `api/` (hablar con el servidor y guardar), `editor/` (el texto y sus reglas), `pieces/` (crear, mover, borrar y fusionar piezas), `outline/` (el esquema y la pieza abierta), `search/`, `read-aloud/`, `interview/` (despegar y aterrizar), `interviews/` (la lista de guiones y el cambio de uno a otro), `context/` (las pestañas de contexto, CV y oferta), `ai/` (el gasto y el interruptor de la IA), `layout/` (las barras y los avisos de la pantalla) y `shared/` (lo que usan varias).
+- **Carpetas:** `api/` (hablar con el servidor y guardar), `editor/` (el texto y sus reglas), `pieces/` (crear, mover, borrar y fusionar piezas), `outline/` (el esquema y la pieza abierta), `search/`, `read-aloud/`, `interview/` (despegar y aterrizar), `interviews/` (la lista de guiones y el cambio de uno a otro), `context/` (las pestañas de contexto, CV y oferta), `ai/` (el gasto y el interruptor de la IA), `events/` (apuntar lo que pasa en `eventos.jsonl`), `layout/` (las barras y los avisos de la pantalla) y `shared/` (lo que usan varias).
 - **Dentro de cada carpeta:** la lógica pura en ficheros `.ts` sin Vue; la lógica de pantalla en un composable `useAlgo.ts` (estado y acciones de esa funcionalidad); lo que se ve en componentes `.vue`.
 - **`App.vue` solo une las partes:** llama a los composables, pasa los datos a los componentes y no tiene reglas propias.
 - **Cada prueba va junto a lo que comprueba**, aunque abra la app entera (por ejemplo, las del guardado automático en `api/`).

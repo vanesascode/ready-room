@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
+import { recordEvent } from "../events/events";
 import {
   fetchInterviews,
   lastInterview,
@@ -75,6 +76,13 @@ export function useScript(getMarkdown: () => string | null) {
             revision: reply.revision,
           };
         },
+        onFailed: (reason) =>
+          void recordEvent({
+            event: "save_failed",
+            interview: id,
+            text: "guion",
+            reason,
+          }),
       });
     } catch (error) {
       scriptState.value =

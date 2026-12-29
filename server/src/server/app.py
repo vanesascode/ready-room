@@ -13,6 +13,8 @@ from server.ai.llm_client import AnthropicClient
 from server.ai.switch import AiSwitch
 from server.app_config import load_app_config
 from server.config import load_api_key, load_data_dir
+from server.events.client_events import ClientEvent
+from server.events.event_log import append_event
 from server.interviews.context_store import ContextName, read_context, save_context
 from server.interviews.script_store import (
     DiskFull,
@@ -84,6 +86,15 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def put_ai_switch(body: AiSwitchRequest) -> AiStatus:
         app.state.gateway.set_enabled(body.enabled)
         return app.state.gateway.status()
+
+    @app.post("/api/eventos", status_code=204)
+    def post_event(body: ClientEvent) -> None:
+        append_event(
+            app.state.data_dir,
+            body.event,
+            body.model_dump(exclude={"event"}),
+            datetime.now(UTC),
+        )
 
     @app.get("/api/entrevistas")
     def get_interviews() -> dict[str, list[str]]:

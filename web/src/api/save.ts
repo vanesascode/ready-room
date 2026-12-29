@@ -1,6 +1,7 @@
 import type { Piece } from "./script";
 
 export type SaveState = "idle" | "saving" | "saved" | "error" | "conflict";
+export type SaveFailure = "error" | "conflict";
 export type SaveReply = { revision: string; pieces: Piece[] };
 
 export class SaveConflict extends Error {}
@@ -15,6 +16,7 @@ type SaverOptions<Reply extends { revision: string }> = {
   revision: string;
   onState: (state: SaveState) => void;
   onSaved: (markdown: string, reply: Reply) => void;
+  onFailed?: (reason: SaveFailure) => void;
 };
 
 export type Saver = {
@@ -83,9 +85,13 @@ export function createSaver<Reply extends { revision: string } = SaveReply>(
         conflict = true;
         stopped = true;
         options.onState("conflict");
+        options.onFailed?.("conflict");
         return;
       }
       options.onState("error");
+      if (failures === 0) {
+        options.onFailed?.("error");
+      }
       schedule(RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)]);
       failures += 1;
       return;
