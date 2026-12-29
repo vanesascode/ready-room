@@ -36,11 +36,11 @@ Ventana de construcción: 2026-12-10 a 2026-12-31. Las tallas son estimaciones e
 
 | Sprint | Fechas | Horas (capacidad / planificadas) | Objetivo (una frase) | Historias |
 |---|---|---|---|---|
-| S1 | 12-10 a 12-16 | 14 / 13 | Abrir el guion y llegar a una pieza en pantalla, con la medición ya funcionando | SP1, H1, H2, H3, H4 |
+| S1 | 12-10 a 12-16 | 14 / 11 | Abrir el guion y llegar a una pieza en pantalla, con la medición ya funcionando | SP1, H1, H2, H3 (H4 pasó a S3) |
 | S2 | 12-17 a 12-23 | 14 / 13 | Escribir el guion sin perder nada: editar, guardar, piezas, formato y enlaces; y guardar el contexto | H5, H6, H7, H8, H9 |
-| S3 | 12-24 a 12-31 | 17 / 17 | La IA y el simulacro cronometrado, con sus límites de coste y privacidad, la importación de un guion y la app lista para arrancar | H10, H11, H12, H13, H15 |
+| S3 | 12-24 a 12-31 | 17 / 16 | La IA y el simulacro cronometrado, con sus límites de coste y privacidad, y la app lista para arrancar | H10, H4, H11, H12, H13 |
 
-Margen total: 2 h (4 %), repartido: 1 h en S1 y 1 h en S2. S3 queda sin margen, así que cualquier imprevisto se recoge recortando alcance (ver Cortes).
+Margen de S3: 1 h, tras pasar H4 a este sprint y aplazar H15 (decisión de Vanesa, 2026-12-28). Es poco, así que cualquier imprevisto se recoge recortando alcance (ver Cortes).
 
 ## Historias
 
@@ -52,7 +52,7 @@ Orden: esqueleto, momento crítico (lectura y búsqueda), medición de la métri
 | H1 | **Esqueleto andante.** Como usuaria quiero arrancar la app con un comando y ver una pantalla vacía en mi navegador, para saber que el stack, las comprobaciones y los datos encajan antes de construir nada | Propios `[Propuesta]`: arranca en 127.0.0.1; sin `DATA_DIR` no arranca y lo dice; `check` pasa y el hook de commit lo ejecuta; el hook de commit **bloquea** ficheros sensibles (guion, CV, oferta, `config.json`, la lista de términos sensibles) y cualquier marcador `REVIEW CLAUDE` `[Propuesta]`; la Action "Estado del proceso" está instalada y falla una PR que cambia el plan o el backlog sin actualizar el roadmap `[Propuesta]`; una prueba de servidor y una de interfaz | — | 3 h | hecha (2026-12-11) | #2 |
 | H2 | **Leer el guion (momento crítico, parte 1).** Como usuaria quiero ver mi guion como un documento continuo con el esquema a un lado, para saltar a una pieza con un clic | R13, R17 (primera pieza; guion vacío), A13 (en lectura no se escribe nada); abrir una pieza ≤ 300 ms (§7); usable a 480 × 700 | H1, SP1 | 4 h | hecha (2026-12-12) | #3 |
 | H3 | **Buscar.** Como usuaria quiero escribir en la búsqueda y ver la pieza, para llegar a la respuesta sin recorrer el texto | Flujo 1 (pasos 2 y 3 y casos límite: sin resultados; enlace roto; pieza inexistente → "No encuentro esa pieza") | H2 | 2 h | hecha (2026-12-14); hallazgos bajos arreglados (2026-12-17) | #4 |
-| H4 | **Medir.** Como usuaria quiero que la app registre mis navegaciones y tiempos, para poder decidir el Go con datos | R10; instrumentación de §7 (`section_opened`, `question_shown`, `found_marked`, `save_failed`, `backup_created`, `note`); un script calcula media, máximo y n.º de preguntas > 2 s a partir de `eventos.jsonl`. Sin esto no hay puerta 2 | H2 | 2 h | aplazada (decisión de Vanesa, 2026-12-14): se hace antes de H11, que depende de ella | [#1](https://github.com/vanesascode/ready-room/issues/1) |
+| H4 | **Medir.** Como usuaria quiero que la app registre mis navegaciones y tiempos, para poder decidir el Go con datos | R10; instrumentación de §7 (`section_opened`, `question_shown`, `found_marked`, `save_failed`, `backup_created`, `note`); un script calcula media, máximo y n.º de preguntas > 2 s a partir de `eventos.jsonl`. Sin esto no hay puerta 2 | H2 | 2 h | en revisión (2026-12-29) | [#1](https://github.com/vanesascode/ready-room/issues/1) |
 | H5 | **Editar y guardar.** Como usuaria quiero escribir en modo Edición y que se guarde solo, para no volver al Google Doc | A1, A4 (fallo de disco: texto en pantalla, reintento, banda de error, copia fechada anterior), A14 (revisión antigua → 409), R6; copia fechada como mucho cada 5 min | H2, SP1 | 5 h | hecha (2026-12-15) | #6 |
 | H6 | **Gestionar piezas.** Como usuaria quiero renombrar, añadir y borrar piezas, para escribir el guion desde cero | R15, A20, A21, A22, A24 (Flujo 6, pasos 2 a 5) | H5 | 2 h (más el arrastre) | hecha (2026-12-18, PR #28) | #7 |
 | H7 | **Dar formato.** Como usuaria quiero negrita, cursiva, lista, cita y resaltado, para destacar lo importante | R16, A19, A15 (guion de ejemplo de ~20 piezas ida y vuelta sin pérdida) | H5 | 2 h | hecha (2026-12-22, PR #31) | #8 |
@@ -63,9 +63,9 @@ Orden: esqueleto, momento crítico (lectura y búsqueda), medición de la métri
 | H12 | **Analizar el guion.** Como usuaria quiero un informe con contradicciones, huecos de la oferta y sugerencias con cita, para mejorar el guion sin que la IA lo toque | A5 (hash idéntico; sin ruta de escritura), A6 (cita inválida: descartado y `citation_rejected`), A9 (doble clic, un solo análisis), A16 (sugerencia con cita), A11 (análisis ≤ 60 s), Flujo 3 | H10, H9, H5 | 5 h | pendiente | [#4](https://github.com/vanesascode/ready-room/issues/4) |
 | H13 | **Cierre y arranque.** Como usuaria quiero un README corto, un comando de arranque y una pasada final contra la spec, para empezar el piloto el 4 de enero | Todos los criterios de las historias anteriores en verde; README (qué es, cómo se ejecuta, cómo se prueba); versiones fijadas | todas | 1 h | pendiente | [#5](https://github.com/vanesascode/ready-room/issues/5) |
 | H14 | **Calidad de la IA.** Como usuaria quiero medir cuántas contradicciones plantadas detecta, para elegir el modelo | A10 (≥ 4 de 5; ≤ 30 % inútiles; 0 afirmaciones sin respaldo) y la elección de ADR-003 | H12 | 3 h | **cortada** (ver Cortes) | [#6](https://github.com/vanesascode/ready-room/issues/6) |
-| H15 | **Importar un guion.** Como usuaria quiero un botón para importar un fichero `.md`, que la app ponga a sus títulos lo que les falte para verse bien en el esquema, y que me pregunte si sustituyo todo el guion o lo añado al final, para no copiar y renombrar piezas a mano | Propios `[Propuesta]` (están en la incidencia): fichero no `.md` o vacío → mensaje y nada cambia; pregunta sustituir, añadir o cancelar; títulos sin número o con numeración distinta pasan a piezas con número libre y enlaces `#N` bien renumerados; sustituir guarda antes una copia fechada; sobrevive al cerrar y reabrir; usable a 480 × 700. **Cambia R12** (decisión de Vanesa, 2026-12-14) | H5, H6 | 3 h `[Propuesta]` | pendiente | [#7](https://github.com/vanesascode/ready-room/issues/7) |
+| H15 | **Importar un guion.** Como usuaria quiero un botón para importar un fichero `.md`, que la app ponga a sus títulos lo que les falte para verse bien en el esquema, y que me pregunte si sustituyo todo el guion o lo añado al final, para no copiar y renombrar piezas a mano | Propios `[Propuesta]` (están en la incidencia): fichero no `.md` o vacío → mensaje y nada cambia; pregunta sustituir, añadir o cancelar; títulos sin número o con numeración distinta pasan a piezas con número libre y enlaces `#N` bien renumerados; sustituir guarda antes una copia fechada; sobrevive al cerrar y reabrir; usable a 480 × 700. **Cambia R12** (decisión de Vanesa, 2026-12-14) | H5, H6 | 3 h `[Propuesta]` | **aplazada** (decisión de Vanesa, 2026-12-28; ver Cortes) | [#7](https://github.com/vanesascode/ready-room/issues/7) |
 
-Total planificado: 43 h de 45 h (con H15), 2 h de margen. Con H14 serían 46 h: no caben.
+Total planificado: 40 h de 45 h, sin H14 ni H15. De ese margen solo queda 1 h en S3, así que ninguna de las dos cabe antes del piloto.
 
 ## Qué podría hacerlo más grande de lo que parece
 
@@ -114,7 +114,8 @@ Lo que no cabe en las 45 h con margen. También se anota en `ROADMAP.md`.
 
 | Historia | Motivo | Condición para incorporarla |
 |---|---|---|
-| H14 Calidad de la IA (A10 y elección de modelo, ADR-003) | 3 h que no caben: con H15 el margen es de 2 h. El brief dice que si la IA no llega a su umbral **no bloquea el Go**; mientras tanto el análisis se usa con el modelo provisional de ADR-003 | Hacerla en los días 1 a 4 del piloto (4 a 7 de enero), cuando ya existe el análisis; o antes si sobran horas al cerrar S3 |
+| H14 Calidad de la IA (A10 y elección de modelo, ADR-003) | 3 h que no caben: en S3 solo queda 1 h de margen. El brief dice que si la IA no llega a su umbral **no bloquea el Go**; mientras tanto el análisis se usa con el modelo provisional de ADR-003 | Hacerla en los días 1 a 4 del piloto (4 a 7 de enero), cuando ya existe el análisis; o antes si sobran horas al cerrar S3 |
+| H15 Importar un guion | Con H4 en S3, el sprint sumaba 19 h y la capacidad es de 17 h. Aplazada por decisión de Vanesa (2026-12-28) | Después del piloto, o antes si sobran horas |
 | Selector de entrevistas (mejora propuesta el 2026-12-12 por Vanesa durante la revisión de H2) | Hoy la entrevista se elige escribiendo `?entrevista=<carpeta>` en la dirección y es fácil no saber cuál se ha abierto; no está en ninguna historia ni en los criterios de H2. Sin estimar | Listar las carpetas de la carpeta de datos y elegir una desde la cabecera, sin escribir la dirección. Estimar y decidir tras H2, cuando se sepa si el piloto lo necesita; el nombre de la entrevista ya sale en la cabecera |
 
 ## Pendientes de historias hechas
@@ -128,6 +129,7 @@ Hallazgos que no bloquearon el cierre de la historia y se anotan aquí hasta dec
 | H3 | 5. Separadores de línea raros (U+2028) | arreglado (2026-12-17) |
 | H3 | 6. Pruebas flojas | arreglado (2026-12-17) |
 | H5 | Si el servidor guarda pero su respuesta se pierde o tarda más de 5 s, y se sigue escribiendo, la app dice por error que el texto cambió en otra pestaña y deja de guardar (`web/src/api/save.ts`). El texto sigue en pantalla hasta recargar. También afecta a los textos de contexto de H9 (`docs/review/h9-revision-critica.md`, pregunta 7) | pendiente: historia o PR aparte (Vanesa, 2026-12-24) |
+| H4 | Para H11: (1) decir en `npm run measure` si hay un «Aquí está» sin su pregunta; (2) avisar si «Aquí está» no se registra (Flujo 1, paso 5), porque `recordEvent` calla el fallo; (3) numerar las preguntas de 1 a 10 y mandar el tiempo en milisegundos enteros; (4) decidir desde cuándo cuenta el tiempo al retomar un simulacro. Detalle en `docs/review/h4-revision-critica.md` | se hace en H11 (Vanesa aplazó el punto 1, 2026-12-29) |
 | Interfaz | Reorganizar `web/src/` por carpetas de función (`pieces/`, `editor/`, `outline/`, `save/`, `search/`, `api/`) y sacar piezas de `App.vue`. Solo mover ficheros, sin cambiar comportamiento | pendiente: PR aparte, después de H6 (pedido por Vanesa, 2026-12-17) |
 
 ## Revisión y retrospectiva por sprint

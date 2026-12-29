@@ -49,9 +49,11 @@ const {
   openMs,
   pieceNotFound,
   goToPiece,
+  openPiece,
   followLink,
   updateActivePiece,
 } = useOutlineNavigation(
+  interviewId,
   script,
   () => scriptDocument.value?.forgetCursor(),
   (id) => scriptDocument.value?.hasPiece(id) ?? false,
@@ -65,7 +67,7 @@ const {
   results,
   searching,
   noResults,
-} = useSearch(script, activeId, goToPiece);
+} = useSearch(script, activeId, openPiece);
 
 const {
   supported: readAloudSupported,
@@ -266,7 +268,7 @@ function onEdited() {
         :pieces="results"
         :active-id="activeId"
         :reorderable="reorderable"
-        @select="goToPiece"
+        @select="openPiece"
         @move="movePieceTo"
         @move-by="movePieceBy"
       />

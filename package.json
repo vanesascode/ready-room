@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "check": "node scripts/check.mjs",
-    "seed:example": "uv run --directory server seed-example"
+    "seed:example": "uv run --directory server seed-example",
+    "measure": "uv run --directory server python -m server.events.measure"
   }
 }

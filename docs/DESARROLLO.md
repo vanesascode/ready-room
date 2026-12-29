@@ -62,7 +62,7 @@ carpeta-de-datos\
 
 El gasto del mes y el botón para apagar o encender la IA están en la franja de abajo. El análisis y el simulacro, que son los que la usan, aún no están construidos: hoy la app no hace ninguna llamada. Si el fichero tiene un error, la app no arranca y dice qué falla, sin mostrar tus palabras; si el error aparece con la app abierta, no se envía nada y la franja pone «IA sin datos»: púlsalo para ver qué falla y en qué línea.
 
-**`eventos.jsonl`:** lo escribe la app, con un evento en cada línea (por ejemplo, el coste de cada llamada). No lo edites: si una línea se estropea, la IA se para hasta que la corrijas, porque sin ella no se puede saber cuánto llevas gastado.
+**`eventos.jsonl`:** lo escribe la app, con un evento en cada línea: las piezas que abres, los guardados que fallan, las copias creadas y el coste de cada llamada a la IA. Nunca guarda texto del guion, solo el nombre de la carpeta y el número de la pieza. No lo edites: si una línea se estropea, la IA se para hasta que la corrijas, porque sin ella no se puede saber cuánto llevas gastado.
 
 ## Arrancar
 
@@ -83,6 +83,14 @@ Si falla con "puerto en uso", hay otro servidor abierto en el 8000: ciérralo.
 3. **Cuál has abierto y cómo cambiar:** su nombre es el título de la cabecera. Haz clic en él para ver los demás guiones y elegir otro; lo que tengas sin guardar se guarda antes.
 
 Para añadir otro guion, crea otra carpeta con su `guion.md`: aparece en la lista al abrirla.
+
+### Medir los simulacros
+
+```bash
+npm run measure
+```
+
+Lee `eventos.jsonl` y, de cada simulacro, da la media, el máximo y cuántas preguntas pasan de 2 s. Si está a medias, lo dice. Funciona con la app abierta o cerrada. Hasta que exista el simulacro (H11), responde que no hay nada que medir.
 
 ## Comprobar el código
 

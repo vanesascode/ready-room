@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, reactive, ref, type Ref } from "vue";
 
 import { createSaver, type Saver, type SaveState } from "../api/save";
+import { recordEvent } from "../events/events";
 import { useLeaveWarning } from "../shared/useLeaveWarning";
 import {
   CONTEXT_NAMES,
@@ -59,6 +60,13 @@ export function useContextTexts(interviewId: Ref<string>) {
           revision,
           onState: (state) => (entry.saveState = state),
           onSaved: () => undefined,
+          onFailed: (reason) =>
+            void recordEvent({
+              event: "save_failed",
+              interview: id,
+              text: name,
+              reason,
+            }),
         }),
       );
       entry.loadState = "ready";

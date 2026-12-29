@@ -21,6 +21,7 @@ EVENTS_FILE = "eventos.jsonl"
 AI_CALL = "ai_call"
 AI_CALL_STARTED = "ai_call_started"
 KILL_SWITCH = "kill_switch"
+BACKUP_CREATED = "backup_created"
 
 
 class EventLogUnreadable(Exception):

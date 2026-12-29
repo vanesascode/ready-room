@@ -1,10 +1,12 @@
 import { ref, watch, type Ref } from "vue";
 
 import type { Script } from "../api/script";
+import { recordEvent } from "../events/events";
 import { pieceDomId, PREAMBLE_ID } from "../pieces/pieces";
 import { hasPreamble } from "../search/search";
 
 export function useOutlineNavigation(
+  interviewId: Ref<string>,
   script: Ref<Script | null>,
   forgetCursor: () => void,
   pieceExists: (id: string) => boolean,
@@ -47,9 +49,20 @@ export function useOutlineNavigation(
     );
   }
 
+  function openPiece(id: string) {
+    goToPiece(id);
+    if (id !== PREAMBLE_ID) {
+      void recordEvent({
+        event: "section_opened",
+        interview: interviewId.value,
+        piece: id,
+      });
+    }
+  }
+
   function followLink(id: string) {
     if (pieceExists(id)) {
-      goToPiece(id);
+      openPiece(id);
     } else {
       pieceNotFound.value = true;
     }
@@ -79,6 +92,7 @@ export function useOutlineNavigation(
     openMs,
     pieceNotFound,
     goToPiece,
+    openPiece,
     followLink,
     updateActivePiece,
   };

@@ -1,6 +1,7 @@
 import contextlib
 import errno
 import hashlib
+import logging
 import os
 import re
 import tempfile
@@ -9,7 +10,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from server.events.event_log import (
+    BACKUP_CREATED,
+    EventLogNotWritable,
+    append_event,
+)
 from server.file_lock import lock_for
+from server.interview_id import INTERVIEW_ID_PATTERN
 
 SCRIPT_FILE = "guion.md"
 UNTITLED = "Sin título"
@@ -24,7 +31,9 @@ _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 _ENTITIES = (("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&"))
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-_INTERVIEW_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+_INTERVIEW_ID = re.compile(INTERVIEW_ID_PATTERN)
+
+_logger = logging.getLogger(__name__)
 
 
 class InterviewNotFound(Exception):
@@ -190,18 +199,30 @@ def _backup_names(folder: Path) -> list[str]:
 
 def _back_up(
     script_folder: Path, content: bytes, now: datetime, force: bool = False
-) -> None:
+) -> str | None:
     folder = script_folder / BACKUP_FOLDER
     names = _backup_names(folder)
     if names and not force:
         last = _backup_time(names[-1])
         if last is not None and abs(now - last) < BACKUP_INTERVAL:
-            return
+            return None
     folder.mkdir(exist_ok=True)
-    (folder / f"guion-{now.strftime(_BACKUP_STAMP)}.md").write_bytes(content)
+    backup = f"guion-{now.strftime(_BACKUP_STAMP)}.md"
+    (folder / backup).write_bytes(content)
     for name in _backup_names(folder)[:-MAX_BACKUPS]:
         with contextlib.suppress(OSError):
             (folder / name).unlink()
+    return backup
+
+
+def _record_backup(
+    data_dir: Path, interview_id: str, backup: str, now: datetime
+) -> None:
+    details = {"interview": interview_id, "file": backup}
+    try:
+        append_event(data_dir, BACKUP_CREATED, details, now)
+    except EventLogNotWritable:
+        _logger.error("A %s could not be saved", BACKUP_CREATED)
 
 
 def _write_atomically(path: Path, content: bytes) -> None:
@@ -259,10 +280,12 @@ def save_script(
     text = _one_newline_style(markdown)
     if text and not text.endswith("\n"):
         text += "\n"
-    content = replace_text(
-        path,
-        text,
-        revision,
-        lambda current: _back_up(folder, current, now(), force_backup),
-    )
+
+    def back_up(current: bytes) -> None:
+        at = now()
+        backup = _back_up(folder, current, at, force_backup)
+        if backup is not None:
+            _record_backup(data_dir, interview_id, backup, at)
+
+    content = replace_text(path, text, revision, back_up)
     return _build_script(content)
