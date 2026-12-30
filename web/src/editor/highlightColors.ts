@@ -17,6 +17,6 @@ export function highlightColor(value: unknown): HighlightColor {
   );
 }
 
-export function paletteVariable(color: HighlightColor): string {
-  return `var(--${color})`;
+export function highlightVariable(color: HighlightColor): string {
+  return `var(--highlight-${color})`;
 }

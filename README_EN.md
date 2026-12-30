@@ -25,7 +25,7 @@ They go together because preparing an interview starts with studying.
 <sub>The 2-4 seconds are my own estimate. The goal is to get down to 1 second, and it has yet to be measured.</sub>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="720" alt="Demo with made-up data. A note about SQL indexes is written and the word caché (cache) is linked to its explanation; clicking the link makes the app jump to that piece. Then the piece Un reto técnico (A technical challenge) is dragged to the top of the outline and the text changes order. A click on another piece leads to it. Finally the app launches into interview mode, the word reto (challenge) is searched, the app goes to that answer and a link leads to the explanation of the cache.">
+  <img src="docs/assets/demo.gif" width="720" alt="Demo with made-up data. A note about SQL indexes is written and the word caché (cache) is linked to its explanation; from the link, the app jumps to that piece. Then the piece Un reto técnico (A technical challenge) is dragged to the top of the outline and the text changes order. A click on another piece leads to it. Next the app launches into interview mode, the word reto (challenge) is searched, the app goes to that answer and a link leads to the explanation of the cache. Finally it goes back to editing and the colour palette is changed by clicking the bars of the frame: first Voyager, then Lower Decks PADD.">
 </p>
 
 <details>
@@ -52,6 +52,8 @@ They go together because preparing an interview starts with studying.
 I'm a Trekkie, and studying is far more motivating when it feels like being on the bridge of the Enterprise.
 
 The design is inspired by **LCARS** (*Library Computer Access/Retrieval System*), the interface of Starfleet's computers that Michael Okuda created for *Star Trek: The Next Generation*. Its curved bars, coloured pills and black background are those of Captain Picard's ship, the Enterprise-D.
+
+To see it in action, [TheLCARS.com](https://www.thelcars.com/) opens with Commander Chakotay using an LCARS panel in *Star Trek: Voyager*.
 
 It is not just decoration. LCARS imagines a computer that you ask something and it takes you to the answer, and that is exactly what I need when I study and when I am interviewed:
 

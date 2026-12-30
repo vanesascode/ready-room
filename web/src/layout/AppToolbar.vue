@@ -6,7 +6,7 @@ import ContextButton from "../context/ContextButton.vue";
 import type { FormatName, Formats } from "../editor/formats";
 import {
   HIGHLIGHT_COLORS,
-  paletteVariable,
+  highlightVariable,
   type HighlightColor,
 } from "../editor/highlightColors";
 import type { LinkState, LinkTarget } from "../links/links";
@@ -196,7 +196,7 @@ defineExpose({
             :data-testid="`highlight-${color.name}`"
             :aria-label="color.label"
             :title="color.label"
-            :style="{ '--swatch': paletteVariable(color.name) }"
+            :style="{ '--swatch': highlightVariable(color.name) }"
             @mousedown.prevent
             @click="emit('highlightColor', color.name)"
           />

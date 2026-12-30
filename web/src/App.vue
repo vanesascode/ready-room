@@ -21,6 +21,8 @@ import LinkMenu from "./links/LinkMenu.vue";
 import { useLinks } from "./links/useLinks";
 import ScriptOutline from "./outline/ScriptOutline.vue";
 import { useOutlineNavigation } from "./outline/useOutlineNavigation";
+import PaletteMenu from "./palettes/PaletteMenu.vue";
+import { usePalette } from "./palettes/usePalette";
 import { repeatedIds } from "./pieces/pieces";
 import { usePieceActions } from "./pieces/usePieceActions";
 import { useReadAloud } from "./read-aloud/useReadAloud";
@@ -33,6 +35,7 @@ const emptyScriptContext = ref<InstanceType<typeof ContextButton> | null>(null);
 const bottomBar = ref<InstanceType<typeof AppBottomBar> | null>(null);
 const formats = ref<Formats>(noFormats());
 const rejection = ref<Rejection | null>(null);
+const { palette } = usePalette();
 
 const {
   interviewId,
@@ -206,7 +209,8 @@ function onEdited() {
 
 <template>
   <div v-if="!interviewing" class="top" data-testid="top-bar">
-    <div class="elbow" />
+    <div class="elbow" data-opens-palette />
+    <PaletteMenu v-model="palette" />
     <InterviewTitle
       :current="interviewId"
       :interviews="interviews"
@@ -215,8 +219,10 @@ function onEdited() {
       @close="closeInterviews"
       @choose="chooseInterview"
     />
-    <div class="cap" />
-    <div class="bars" aria-hidden="true"><i /><i /><i /></div>
+    <div class="cap" data-opens-palette />
+    <div class="bars" aria-hidden="true">
+      <i data-opens-palette /><i data-opens-palette /><i data-opens-palette />
+    </div>
   </div>
   <AppToolbar
     v-if="scriptState === 'ready' && !contextOpen"
@@ -307,7 +313,10 @@ function onEdited() {
       >
         Última búsqueda: {{ searchMs }} ms (máximo 200)
       </p>
-      <div class="rail" aria-hidden="true"><i /><i /></div>
+      <div class="rail" aria-hidden="true">
+        <i :data-opens-palette="editing || undefined" />
+        <i :data-opens-palette="editing || undefined" />
+      </div>
     </aside>
     <main
       class="text"
