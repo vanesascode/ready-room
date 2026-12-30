@@ -25,7 +25,7 @@ Van juntas porque para preparar una entrevista primero hay que estudiar.
 <sub>Los 2-4 segundos son una estimación mía. El objetivo es bajar a 1 segundo, y está por medir.</sub>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="720" alt="Demostración con datos inventados. Se escribe un apunte sobre índices en SQL y se enlaza la palabra caché con su explicación; al hacer clic en el enlace, la app salta a esa pieza. Después se arrastra la pieza Un reto técnico al principio del esquema y el texto cambia de orden. Un clic en otra pieza lleva a ella. Por último se despega al modo entrevista, se busca la palabra reto, la app llega a esa respuesta y un enlace lleva a la explicación de la caché.">
+  <img src="docs/assets/demo.gif" width="720" alt="Demostración con datos inventados. Se escribe un apunte sobre índices en SQL y se enlaza la palabra caché con su explicación; desde el enlace, la app salta a esa pieza. Después se arrastra la pieza Un reto técnico al principio del esquema y el texto cambia de orden. Un clic en otra pieza lleva a ella. Luego se despega al modo entrevista, se busca la palabra reto, la app llega a esa respuesta y un enlace lleva a la explicación de la caché. Por último se vuelve a la edición y se cambia la paleta de colores pulsando las barras del marco: primero Voyager y después Lower Decks PADD.">
 </p>
 
 <details>
@@ -52,6 +52,8 @@ Van juntas porque para preparar una entrevista primero hay que estudiar.
 Soy una trekkie, y estudiar motiva mucho más si parece que estás en el puente de la Enterprise.
 
 El diseño se inspira en **LCARS** (*Library Computer Access/Retrieval System*), la interfaz de los ordenadores de la Flota Estelar que Michael Okuda creó para *Star Trek: La nueva generación*. Sus barras curvas, sus píldoras de colores y su fondo negro son los de la nave del capitán Picard, la Enterprise-D.
+
+Para verlo en acción, [TheLCARS.com](https://www.thelcars.com/) abre con el comandante Chakotay usando un panel LCARS en *Star Trek: Voyager*.
 
 No es solo decoración. LCARS imagina un ordenador al que preguntas algo y te lleva a la respuesta, y eso es justo lo que necesito cuando estudio y cuando me entrevistan:
 

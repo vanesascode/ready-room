@@ -1,6 +1,6 @@
 # BRAND: Ready Room
 
-Fecha: 2026-12-27 (H10: interruptor de la IA y gasto en la franja de abajo; antes, 2026-12-25, contexto de uso: estudiar y preparar entrevistas; antes, 2026-12-24, H9: iconos sin texto en la barra, título desplegable y pestañas; antes, 2026-12-22: H7: el resaltado del texto es negrita de un color de la paleta, azul por defecto; antes, 2026-12-12, correcciones: las píldoras del esquema no llevan ID, como el prototipo aprobado; la cabecera muestra el nombre de la entrevista abierta; el esquema ya no lleva el rótulo de texto USS Enterprise (las barras de colores se quedan); los avisos con fondo propio, como el de IDs repetidos, usan un rojo intenso) · Responsable: Vanesa · Estado: aprobado (Vanesa, 2026-12-09); la dirección visual de la sección 5 la diseñó Vanesa en Figma (2026-12-08)
+Fecha: 2026-12-30 (H16: siete paletas LCARS para elegir, que se abren desde las barras del marco, y su sonido; antes, 2026-12-27, H10: interruptor de la IA y gasto en la franja de abajo; antes, 2026-12-25, contexto de uso: estudiar y preparar entrevistas; antes, 2026-12-24, H9: iconos sin texto en la barra, título desplegable y pestañas; antes, 2026-12-22: H7: el resaltado del texto es negrita de un color de la paleta, azul por defecto; antes, 2026-12-12, correcciones: las píldoras del esquema no llevan ID, como el prototipo aprobado; la cabecera muestra el nombre de la entrevista abierta; el esquema ya no lleva el rótulo de texto USS Enterprise (las barras de colores se quedan); los avisos con fondo propio, como el de IDs repetidos, usan un rojo intenso) · Responsable: Vanesa · Estado: aprobado (Vanesa, 2026-12-09); la dirección visual de la sección 5 la diseñó Vanesa en Figma (2026-12-08)
 Sustituye a: archive/BRAND-2026-12-07.md. Cambio del 2026-12-24 (Vanesa, durante H9): Resaltar, Enlazar y Borrar pieza son iconos sin texto al lado. Motivo: la barra tenía demasiados botones. La versión anterior queda en el historial de git. Motivo del cambio de estilo: Vanesa retocó la pantalla de Lectura en Figma y cambió el estilo a una interfaz tipo LCARS (Star Trek, nave del capitán Picard). Donde la sección 5 contradice a las anteriores, **manda la 5**. Cambio del 2026-12-22 (Vanesa, durante la demo y H7): el resaltado del texto deja de ser fondo rosa y pasa a texto en negrita del color elegido (azul por defecto; también rosa, lila, ámbar y naranja). Motivo: el fondo rosa tapaba la lectura; los colores salen de la paleta para cambiarlos en un solo sitio. La versión anterior queda en el historial de git.
 Origen: respuestas de Vanesa a las preguntas del design system (2026-12-07) más `[Propuesta]` en los valores concretos. No hay marca previa. Es una app personal con dos usos a partes iguales: estudiar y tomar apuntes, y preparar entrevistas, donde se lee de un vistazo en una ventana pequeña junto a la videollamada.
 
@@ -61,7 +61,7 @@ Todos los valores son `[Propuesta]`; se ajustan al ver el prototipo con la venta
 
 - **Estilo:** de lectura y sin ruido. El texto del guion manda; el esquema es de apoyo. Tarjetas simples con borde.
 - **Iconos:** pocos, con etiqueta de texto al lado; ninguno que dependa solo del color. **Excepción (Vanesa, 2026-12-24):** en la barra de edición, Resaltar (rotulador), Enlazar (cadena) y Borrar pieza (papelera) van sin texto para ocupar menos; su nombre sale al pasar el ratón y lo lee el lector de pantalla.
-- **Animación: ninguna.** Ni transiciones al abrir una pieza, ni al cambiar de tema, ni efectos al pasar el ratón. Los cambios de estado son inmediatos. El cronómetro del simulacro no cuenta como animación porque es un dato.
+- **Animación: ninguna.** Ni transiciones al abrir una pieza, ni al cambiar de tema, ni efectos al pasar el ratón. **Excepción (Vanesa, 2026-12-29):** las barras de color del marco se iluminan al pasar por encima, porque es la única pista de que se pueden pulsar. Los cambios de estado son inmediatos. El cronómetro del simulacro no cuenta como animación porque es un dato.
 
 ## 4. Qué NO hacer (versión 2026-12-07; ver la sección 5 para lo que cambia)
 
@@ -97,6 +97,27 @@ Todos los valores son `[Propuesta]`; se ajustan al ver el prototipo con la venta
 
 Todos los pares anteriores superan el 7 : 1 que fija la sección 2 (texto oscuro sobre cada color de píldora: entre 8,9 y 12,1 : 1). Cálculo hecho con la fórmula de contraste de WCAG; no he medido con una herramienta externa.
 
+### Paletas para elegir (Vanesa, 2026-12-29, H16)
+
+Los seis colores de arriba, del naranja al rosa, son la paleta **Holodeck**, con la que se abre la app la primera vez. Hay otras seis. Cambian esos seis colores en toda la app; el fondo, la superficie, la línea, los textos y los colores de éxito, error y aviso son siempre los mismos.
+
+| Paleta | Naranja (marco) | Ámbar (títulos) | Lila | Azul | Salmón | Rosa | Contraste mínimo |
+|---|---|---|---|---|---|---|---|
+| Classic | `#CF4F4F` | `#EB943A` | `#BAA4E5` | `#8899FF` | `#D29B7F` | `#FCC19F` | 4,6 : 1 |
+| Holodeck (la inicial) | `#FFA252` | `#FFC04B` | `#B9A2F1` | `#9CB8F3` | `#F1A380` | `#DAA7D3` | 8,9 : 1 |
+| Voyager | `#828CAD` | `#FFBB33` | `#99CCFF` | `#55A7FF` | `#CC9966` | `#FFE1CA` | 5,9 : 1 |
+| Nemesis Blue | `#6699FF` | `#88BBFF` | `#FFCC99` | `#EBF0FF` | `#D29270` | `#FF8833` | 7,1 : 1 |
+| Picard | `#9EA5BA` | `#FF977B` | `#37A6D1` | `#41C4F7` | `#D2D5DF` | `#FF6753` | 6,9 : 1 |
+| Lower Decks | `#FF4400` | `#FFCC99` | `#FFAA44` | `#FFEECC` | `#FF9911` | `#FF7700` | 5,7 : 1 |
+| Lower Decks PADD | `#5588EE` | `#88EEFF` | `#99CCFF` | `#66CCFF` | `#7799DD` | `#F3F3FC` | 5,8 : 1 |
+
+- **Contraste:** el mínimo de la tabla es sobre el fondo de la página. Ahí, Holodeck y Nemesis Blue cumplen el 7 : 1 de la sección 2; para las demás, Vanesa acepta un mínimo de 4,5 : 1.
+- **Excepción (Vanesa, 2026-12-30):** las cabeceras de tabla y el título de las ventanas de confirmación usan el color del marco sobre la superficie, algo más clara. En Classic se quedan en 4,26 : 1, y en Nemesis Blue, en 6,59 : 1. Se dejan así: la diferencia es pequeña.
+- **Los colores del resaltado cambian con la paleta** (Vanesa, 2026-12-30): cada uno toma el color de su columna, en el texto y en el menú de «Resaltar». Sus nombres (azul, rosa, lila, amarillo y naranja) son los de Holodeck. Dos excepciones, porque el color sería casi igual que el del texto: en Nemesis Blue, el azul usa el de los títulos y el amarillo, el salmón; en Lower Decks PADD, el rosa usa el salmón.
+- **Cómo se elige:** se pulsa cualquier barra de color del marco, sin ningún botón que lo anuncie. Es un guiño a sabiendas de que se salta lo habitual. La lista sale donde se pulsa, con una píldora de 40 px por paleta, pintada con sus colores, y el año de estreno en pequeño. Van por orden de estreno.
+- **Sonido:** dos tonos cortos y suaves al abrir la lista y al cambiar de paleta, y en ningún otro sitio. Los crea el navegador; no son los de ninguna web.
+- **Origen:** los valores son de [TheLCARS.com](https://www.thelcars.com/colors.php), una web de fans, leídos el 2026-12-29. El reparto entre marco, títulos y píldoras es propio. El azul de Nemesis Blue y el gris de Picard son el tono claro de su paleta, para que se lean las etiquetas del marco.
+
 ### Tipografía
 
 | Uso | Fuente | Tamaños vistos |
@@ -123,7 +144,7 @@ Las tres son fuentes que **no son del sistema**: la app local tendrá que inclui
 - **Un solo valor para el ancho de las píldoras:** `--pill-w` (hoy 140 px). El brazo del codo de arriba y el de abajo, el ancho del esquema y el inicio de las barras salen de él. Vanesa lo ajustará a su gusto; todo lo demás se mueve con él.
 - **Márgenes y huecos:** margen exterior del marco 12 px (el mismo que la búsqueda y el esquema); hueco de 5 px entre bloques, y 9 px entre el bloque lila y el texto del pie, y entre ese texto y el remate.
 - **Cabecera:** con la ventana ancha, búsqueda, "Guardado", Editar, Analizar y Simulacro van en una sola fila y la búsqueda ocupa el espacio que sobra; por debajo de 700 px los botones bajan juntos a su propia fila.
-- **Barras de desplazamiento extra finas** en todo el desplazamiento (el del texto y el de las píldoras): 4 px, pulgar naranja, pista transparente; en Firefox, el modo fino del navegador. El esquema reserva ese hueco para que la píldora no cambie de ancho cuando aparece la barra.
+- **Barras de desplazamiento extra finas** en todo el desplazamiento (el del texto y el de las píldoras): 4 px, pulgar del color del marco, pista transparente; en Firefox, el modo fino del navegador. El esquema reserva ese hueco para que la píldora no cambie de ancho cuando aparece la barra, y deja 5 px entre las dos.
 - **Guía de estilo visual:** `prototype/style-guide.html` (antes `brand-preview.html`) muestra los valores de esta sección con ejemplos reales: colores y su contraste, tipografías, componentes, marco y barras de desplazamiento.
 
 ### Qué cambia respecto a las secciones 0 a 4

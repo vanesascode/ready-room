@@ -15,7 +15,7 @@ import StarterKit from "@tiptap/starter-kit";
 import {
   DEFAULT_HIGHLIGHT,
   highlightColor,
-  paletteVariable,
+  highlightVariable,
 } from "./highlightColors";
 import { htmlMark, readHtmlMark } from "./htmlMarks";
 import { indentExtensions } from "./indent";
@@ -71,7 +71,7 @@ const ColoredHighlight = Highlight.extend({
           const color = highlightColor(attributes.color);
           return {
             "data-color": color,
-            style: `--highlight: ${paletteVariable(color)}`,
+            style: `--highlight: ${highlightVariable(color)}`,
           };
         },
       },

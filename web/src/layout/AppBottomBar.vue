@@ -14,10 +14,10 @@ defineExpose({ focusShip: () => takeoffButton.value?.focus() });
 
 <template>
   <div class="bottom" data-testid="bottom-bar">
-    <div class="elbow-b" />
+    <div class="elbow-b" data-opens-palette />
     <div class="row">
-      <div class="b1" aria-hidden="true" />
-      <div class="b2" aria-hidden="true" />
+      <div class="b1" aria-hidden="true" data-opens-palette />
+      <div class="b2" aria-hidden="true" data-opens-palette />
       <span class="txt" aria-hidden="true">FLOTA ESTELAR / LCARS</span>
       <slot />
       <button
@@ -32,7 +32,7 @@ defineExpose({ focusShip: () => takeoffButton.value?.focus() });
       >
         <ShipIcon :landing="false" />
       </button>
-      <div class="end" aria-hidden="true" />
+      <div class="end" aria-hidden="true" data-opens-palette />
     </div>
   </div>
 </template>

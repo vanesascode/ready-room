@@ -1,139 +1,117 @@
-# Plan actual: H4 Medir
+# Plan: elegir la paleta LCARS
 
-Historia H4 (incidencia #1) · Estado: **en curso** (plan aprobado por Vanesa, 2026-12-28)
+Historia H16 (nueva, sin incidencia todavía) · Estado: **en curso** (plan aprobado por Vanesa, 2026-12-29)
 
-> Fichero temporal para gestionar esta historia: se sobrescribe en la siguiente. Las casillas `[x]` se marcan solo con la prueba pasada o con tu «bien».
+> Fichero temporal para gestionar esta historia. El plan de H11, en pausa, sigue en el `PLAN-ACTUAL.md` de su rama. Las casillas `[x]` se marcan solo con la prueba pasada o con tu «bien».
 
-**Qué se quiere:** que la app apunte los datos con los que decidirás el 11 de enero, y un comando que haga las cuentas.
+**Qué se quiere:** que elijas los colores de la app entre las versiones de LCARS que recoge TheLCARS.com, sin perder los de ahora.
 
 **Qué entra y qué no:**
-- **Entra:**
-  - apuntar en `eventos.jsonl` cada pieza abierta, cada error de guardado y cada copia de seguridad (`SPEC.md`, sección 7, «Instrumentación»);
-  - poder apuntar también la pregunta mostrada, «Aquí está» y las notas, que usarán otras historias;
-  - un comando con la media, el máximo y cuántas preguntas pasan de 2 s (regla R10, `SPEC.md`, sección 4, «Reglas de negocio»).
-- **No entra:** las preguntas, el cronómetro y el botón «Aquí está». Llegan con H11 y usarán lo de aquí.
+- **Entra y es nuevo (no está en `SPEC.md`):**
+  - siete paletas: Holodeck (la de ahora), Classic, Nemesis Blue, Lower Decks, Lower Decks PADD, Picard y Voyager;
+  - todas las barras de color del marco abren la lista de paletas, allí donde pulses;
+  - recordar la elegida al volver a abrir la app;
+  - la frase con el enlace a TheLCARS.com en los dos README (hecha).
+- **No entra:** cambiar formas, tipografías o el fondo oscuro, ni crear paletas propias.
 
-**Qué tienes que revisar y decidir:** primero las **decisiones (1️⃣)** y los **pasos (2️⃣)**; después, en **3️⃣ Más información**, las suposiciones, los criterios y los riesgos. Antes de aprobar, repasa también `SPEC.md`, `ARCHITECTURE.md`, `BRAND.md` y `CONSTITUTION.md`: el plan no debe contradecirlos.
+**Qué tienes que revisar y decidir:** la **decisión (1️⃣)** y los **pasos (2️⃣)**. Antes de aprobar, repasa también `SPEC.md`, `ARCHITECTURE.md`, `BRAND.md` y `CONSTITUTION.md`. `BRAND.md`, sección 5, fija hoy una sola paleta: habría que ampliarla.
 
-**Dónde:** servidor (`server/src/server`) y algo de interfaz (`web/src`). Una PR, rama `historia/h4-medir`.
+**Dónde:** solo la interfaz (`web/src`). Rama `historia/paletas-lcars`, carpeta `ready-room-paletas`.
 
-**Coste de construirla:** 0 €. No se llama a la IA.
+**Coste de construirla:** 0 €. No toca la IA.
 
 ## 1️⃣ Decisiones que son tuyas
 
-### Decisión 1: ¿Quién mide el tiempo?
+### Decisión 1: ¿Los colores con los que resaltas texto cambian con la paleta?
 
-**En llano:** `eventos.jsonl` guarda la hora sin decimales. Así no se distingue 0,9 s de 1,4 s, y tu objetivo es 1 s.
+**En llano:** resaltas en azul, rosa, lila, amarillo o naranja. En Lower Decks no hay azul ni rosa: todo son naranjas y cremas.
 
-- **A. El navegador, en milisegundos,** guardado con «Aquí está» — ✅ la pantalla y el comando darán el mismo número · ⚠️ el tiempo no sale de restar las horas del fichero
-- **B. El servidor, con decimales en la hora** — ✅ una sola fuente de hora · ⚠️ suma el retraso de la red y cambia el formato que ya usa el gasto
+- **A. Se quedan fijos** — ✅ lo que marcaste en rosa sigue rosa, y los nombres del menú son ciertos · ⚠️ esos colores no son de la paleta elegida
+- **B. Cambian con la paleta** — ✅ todo combina · ⚠️ «Rosa» se vería naranja, y algunos se parecerían mucho
 
-👉 **Recomiendo A:** mide justo lo que tardas tú.
-**Elegido:** A (Vanesa, 2026-12-28)
-
-### Decisión 2: ¿Entra ya el atajo para apuntar una nota rápida?
-
-**En llano:** es un atajo de teclado para escribir, por ejemplo, «esta pregunta era mala» durante el piloto (`ARCHITECTURE.md`, «Feedback rápido»). La incidencia solo pide poder guardar notas.
-
-- **A. Ahora solo el guardado; el atajo, en H13** — ✅ llegas antes a H11 · ⚠️ hay que acordarse antes del 4 de enero
-- **B. Todo ahora** — ✅ queda cerrado · ⚠️ más o menos 1 h más
-
-👉 **Recomiendo A:** el atajo solo hace falta al empezar el piloto.
-**Elegido:** A (Vanesa, 2026-12-28)
+👉 **Recomiendo A:** el resaltado significa algo para ti, y el marco no.
+**Elegido:** B (Vanesa, 2026-12-30, tras probarlo; antes, A)
 
 **Instalaciones que necesitaré:** ninguna.
 
 ## 2️⃣ Pasos
 
-Un solo commit al final, salvo que prefieras otra cosa.
+Un solo commit al final.
 
-### Paso 0: preparar la rama
+### Paso 1: las paletas
 
-**Qué pasa:** creo la rama con tu permiso. Sale de la rama de H10, porque la PR #10 sigue abierta y H4 usa su registro de eventos; la PR de H4 se abre cuando H10 esté en `main`. Anoto que H15 se aplaza (Vanesa, 2026-12-28): el sprint baja de 19 a 16 h.
+**Qué pasa:** cada paleta da valor a los seis colores que ya usa la app. Al elegir una, cambia toda la pantalla de golpe, sin animación.
 
+| Paleta | Marco | Títulos | Lila | Azul | Salmón | Rosa |
+|---|---|---|---|---|---|---|
+| Holodeck (la de ahora) | `#ffa252` | `#ffc04b` | `#b9a2f1` | `#9cb8f3` | `#f1a380` | `#daa7d3` |
+| Classic | `#cf4f4f` | `#eb943a` | `#baa4e5` | `#8899ff` | `#d29b7f` | `#fcc19f` |
+| Nemesis Blue | `#6699ff` | `#88bbff` | `#ffcc99` | `#ebf0ff` | `#d29270` | `#ff8833` |
+| Lower Decks | `#ff4400` | `#ffcc99` | `#ffaa44` | `#ffeecc` | `#ff9911` | `#ff7700` |
+| Lower Decks PADD | `#5588ee` | `#88eeff` | `#99ccff` | `#66ccff` | `#7799dd` | `#f3f3fc` |
+| Picard | `#9ea5ba` | `#ff977b` | `#37a6d1` | `#41c4f7` | `#d2d5df` | `#ff6753` |
+| Voyager | `#828cad` | `#ffbb33` | `#99ccff` | `#55a7ff` | `#cc9966` | `#ffe1ca` |
+
+- **Reglas:** los avisos y errores no cambian de color en ninguna paleta.
 - 🧪 **Lo pruebas tú:** no.
-- 📁 **Archivos:** `docs/BACKLOG.md`, `docs/ROADMAP.md`.
-- ☑️ **Hecho:** [x]
+- 📁 **Archivos:** `web/src/shared/style.css`, `web/src/palettes/` (nueva).
+- ☑️ **Hecho:** [x] probado en un navegador real
 
-### Paso 1: recibir eventos
+### Paso 2: elegir y recordar 🧪
 
-**Qué pasa:** el servidor gana la ruta `POST /api/eventos`, que apunta lo que le manda la pantalla.
+**Qué pasa:** al pasar el ratón por una barra decorativa del marco, se ilumina. Al pulsarla suenan dos tonos cortos y sale ahí la lista de paletas, con píldoras pintadas de sus colores. Al elegir una se aplica al momento, vuelven a sonar y la lista se cierra.
 
-- **Reglas:** solo acepta pregunta mostrada, pieza abierta, «Aquí está», error de guardado y nota. Rechaza los de gasto e interruptor, para que nadie los falsee desde ahí.
-- 🧪 **Lo pruebas tú:** no; pruebas automáticas.
-- 📁 **Archivos:** `server/src/server/app.py`, `server/src/server/events/`, `server/tests/events/`.
-- ☑️ **Hecho:** [x] pruebas automáticas en verde
+- **Reglas:** la lista se abre hacia donde haya más sitio y nunca se sale de la pantalla. Se cierra pulsando fuera o con Esc. Con el teclado se llega por un botón en el codo de arriba, que solo se ve al llegar con el tabulador. En el modo entrevista las barras no hacen nada, para no abrirla sin querer. Si la paleta guardada no existe, se usa Holodeck.
+- 🧪 **Lo pruebas tú:**
+    1. Pulsa una barra de arriba y elige «Voyager».
+    2. Pulsa una barra de abajo: la lista se abre hacia arriba.
+    3. Recarga la página.
+    4. Despega al modo entrevista.
 
-### Paso 2: apuntar lo que pasa 🧪
+    ➜ Los colores son los de Voyager las tres veces, y el texto se lee bien.
+- 📁 **Archivos:** `web/src/palettes/`, `web/src/App.vue`, pruebas.
+- ☑️ **Hecho:** [x] «bien» de Vanesa a los colores, la lista y el sonido (2026-12-30)
 
-**Qué pasa:** la pantalla avisa al abrir una pieza y al fallar un guardado. El servidor apunta cada copia de seguridad.
+### Paso 3: cierre
 
-- **Reglas:** cuenta abrir desde el esquema, la búsqueda o un enlace; moverse con la rueda del ratón, no. Mover o borrar una pieza tampoco cuenta. Un guardado que falla se apunta una vez, no en cada reintento. Si no se puede apuntar, la app sigue funcionando igual.
-- 🧪 **Lo pruebas tú:** con una carpeta de datos de prueba.
-    1. Abre tres piezas: una desde el esquema, otra buscando y otra con un enlace.
-    2. Abre `eventos.jsonl`.
+**Qué pasa:** `BRAND.md`, `SPEC.md` y `BACKLOG.md` al día, crédito a TheLCARS.com, revisión crítica, revisión de código, tu revisión manual e informe final. Commit y PR, con tu permiso.
 
-    ➜ Hay tres líneas `section_opened`, con el número de cada pieza y sin texto del guion.
-- 📁 **Archivos:** `web/src/outline/`, `web/src/api/`, `web/src/App.vue`, `server/src/server/interviews/`, pruebas.
-- ☑️ **Hecho:** [x] «bien» de Vanesa (2026-12-28)
-
-### Paso 3: hacer las cuentas 🧪
-
-**Qué pasa:** `npm run measure` lee `eventos.jsonl` y resume cada simulacro.
-
-```
-Simulacro del 2027-01-04 · 10 preguntas
-Media: 0,90 s · Máximo: 2,40 s · Más de 2 s: 1
-```
-
-- **Reglas:** si un simulacro está a medias, lo dice. Sin datos, también. Con dos decimales y hacia arriba, para que 2,001 s no salga como 2,00 s. Si una pregunta se marca dos veces, cuenta la primera.
-- 🧪 **Lo pruebas tú:** con un simulacro inventado que te preparo.
-    1. Lanza `npm run measure`.
-
-    ➜ La media, el máximo y las que pasan de 2 s son los que esperas.
-- 📁 **Archivos:** `server/src/server/events/measure.py`, `package.json`, pruebas.
-- ☑️ **Hecho:** [x] «bien» de Vanesa (2026-12-29)
-
-### Paso 4: cierre
-
-**Qué pasa:** documentos al día, revisión crítica, revisión de código, tu revisión manual e informe final. Commit y PR, con tu permiso.
-
-- 🧪 **Lo pruebas tú:** el guion de revisión manual.
-- ☑️ **Hecho:** [ ]
+- ☑️ **Hecho:** [x] documentos, revisiones, prueba de Vanesa e informe; faltan el commit y la PR
 
 ## 3️⃣ Más información y cosas a tener en cuenta
 
 ### Suposiciones que quiero que veas antes de aprobar
 
-1. **Privacidad:** se guarda el nombre de la carpeta de la entrevista, el número de la pieza y la hora, nunca el texto ni lo que buscas. Las notas sí guardan lo que escribas.
-2. **La búsqueda abre sola la primera coincidencia,** así que buscar también cuenta como abrir una pieza.
-3. **Si el disco falla o el servidor está parado,** el error de guardado se apunta cuando se recupera, si no has cerrado la página.
+1. **La de ahora sigue siendo la inicial,** y se llama «Holodeck» (Vanesa, 2026-12-29), por su parecido con dos paneles «Holodeck Programming» que encontró. Sus tonos no cambian: son más suaves que los de esas imágenes, y el salmón no sale en ellas.
+2. **La elección se guarda en el navegador,** como la última entrevista abierta. En otro navegador habría que elegirla otra vez.
+3. **Los valores salen de TheLCARS.com** (`colors.php`, leída el 2026-12-29). Qué color va en cada sitio lo he decidido yo mirando sus demos. Es una web de fans: que sean los originales de la serie lo dice ella, y yo no lo he comprobado.
+4. **Dos marcos no son exactos:** el azul de Nemesis y el gris de Picard serían demasiado oscuros para leer las etiquetas. Uso el tono más claro de su misma paleta.
+5. **Los sitios se llaman como hoy** (lila, azul…) aunque el color sea otro.
 
-### Criterios de aceptación y cómo se comprueba cada uno
+### Contraste
 
-| Criterio (incidencia #1) | Cómo se comprueba | Hecho |
-|---|---|---|
-| El tiempo va de la pregunta a «Aquí está» de esa misma pregunta (R10) | Pruebas de servidor con eventos inventados | [x] |
-| Se registran los seis eventos y nunca se editan ni se borran | Pruebas de servidor y de interfaz, y punto de control del paso 2 | [x] |
-| El comando da la media, el máximo y cuántas pasan de 2 s | Pruebas de servidor y punto de control del paso 3 | [x] |
-
-### Documentos de revisión de la historia
-
-| Documento | Ruta | Estado |
-|---|---|---|
-| Revisión crítica | `docs/review/h4-revision-critica.md` | hecha: 4 problemas, resueltos |
-| Revisión de código | `docs/review/h4-revision-codigo.md` | hecha: 5 hallazgos, 3 arreglados, 1 descartado y 1 para H11 |
-| Revisión manual | `docs/review/h4-revision-manual.md` | hecha: 1 de 1 bien (2026-12-29) |
+El mínimo recomendado para texto (WCAG AA) es 4,5 a 1. `BRAND.md` pide hoy 7 a 1 y la paleta actual lo cumple. Estas bajan de 7 en algún color: Classic (4,6 en el marco), Lower Decks (5,7), Lower Decks PADD (5,8), Voyager (5,9) y Picard (6,9). Aprobar el plan acepta 4,5 como mínimo para las paletas nuevas.
 
 ### Qué podría hacerlo más grande de lo que parece
 
-- **Estimación:** 2 h en el backlog. H9 y H10 pasaron de lo previsto; cuenta con 3 o 4.
-- **Riesgo:** el mismo fichero decide el gasto de la IA y una línea mal escrita la bloquearía. Por eso cada evento se valida antes de guardarlo.
-- **Tamaño de la PR:** debería caber en 400 líneas.
+- **El calendario:** el sprint acaba el 31 de diciembre y el piloto empieza el 4 de enero. H11 es imprescindible para el piloto y esto no.
+- **Conflictos con H11:** las dos tocan `App.vue`, `style.css` y este plan. La que se fusione segunda tendrá que ponerse al día.
 
 ### Registro
 
-- 2026-12-28 · Plan escrito, pendiente de aprobación. H15 aplazada (Vanesa).
-- 2026-12-28 · Plan aprobado: decisiones 1A y 2A (Vanesa). Pasos 0, 1 y 2 construidos.
-- 2026-12-28 · Paso 2 en «bien» (Vanesa). Paso 3 construido.
-- 2026-12-29 · Paso 3 en «bien». Revisiones hechas, hallazgos resueltos y revisión manual en «bien». Falta el commit y la PR.
+- 2026-12-29 · Rama y carpeta creadas. Frase de los README escrita. Plan pendiente de aprobación.
+- 2026-12-29 · La paleta de ahora se llamará «Holodeck» (Vanesa).
+- 2026-12-29 · Plan aprobado con la opción A, resaltados fijos (Vanesa).
+- 2026-12-29 · Pasos 1 y 2 construidos: 407 pruebas de interfaz en verde y probado en navegador a 480, 600 y 900 px. Cambio: desplegable con el nombre de la paleta en vez de un botón «Paleta». Falta el «bien» de Vanesa.
+- 2026-12-29 · El desplegable de la franja de abajo no convence a Vanesa (mal sitio y sin aire). Pasa al codo de arriba, con píldoras de 40 px.
+- 2026-12-29 · Idea de Vanesa: sin botón visible; todas las barras decorativas abren la lista donde se pulsan, aunque se salte lo habitual en UX. Construido; 411 pruebas de interfaz en verde y las once barras probadas en navegador a tres tamaños. `BRAND.md` pide no poner efectos al pasar el ratón: se anota la excepción en el cierre.
+- 2026-12-29 · Petición de Vanesa: la lista se cierra al elegir y suena un pitido al cambiar de paleta, solo ahí. El sonido es propio, creado por el navegador: los de TheLCARS.com son ficheros suyos y su licencia no permite enlazarlos.
+- 2026-12-29 · Petición de Vanesa: el pitido suena también al abrir la lista.
+- 2026-12-29 · El sonido gusta. Petición de Vanesa: 5 px de separación entre las piezas y su barra de desplazamiento, sin cambiar el ancho de las piezas.
+- 2026-12-30 · Petición de Vanesa: en la lista, Holodeck va debajo de Classic. Sigue siendo la inicial.
+- 2026-12-30 · Petición de Vanesa: la lista va en orden cronológico, por fecha de estreno: Classic, Holodeck, Voyager, Nemesis Blue, Picard, Lower Decks y Lower Decks PADD.
+- 2026-12-30 · Petición de Vanesa: el año de estreno, en pequeño, junto a cada nombre. Holodeck lleva 1987, cuando aparece con ese nombre en «Encounter at Farpoint»; en la serie animada de 1974 ya salía algo parecido, la «recreation room».
+- 2026-12-30 · Petición de Vanesa: GIF del README grabado de nuevo, con los mismos pasos y, al final, el cambio de paleta. Datos inventados; 23 s y 629 KB.
+- 2026-12-30 · Revisión crítica (2 problemas) y de código (6 hallazgos). Vanesa decide arreglar todo menos el contraste de Classic, que queda como excepción, y las barras del esquema con el contexto abierto. Arreglado. Falta su prueba final y el commit.
+- 2026-12-30 · Vanesa cambia la decisión 1 a B: el resaltado sigue a la paleta. En Nemesis Blue y Lower Decks PADD, tres colores se sustituyen por otros de su paleta para que se vean junto al texto.
+- 2026-12-30 · Prueba final de Vanesa: 4 de 4 bien.
